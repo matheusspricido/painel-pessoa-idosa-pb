@@ -1,6 +1,10 @@
-# Painel Público da Pessoa Idosa – Paraíba
+# Paraíba Amiga da Pessoa Idosa – Painel de indicadores
 
-Painel da Escola de Saúde Pública da Paraíba (ESP-PB), com validação técnica da SES-PB, para acompanhar a situação da pessoa idosa nos 223 municípios, 16 regiões de saúde e 3 macrorregiões da Paraíba.
+![Paraíba Amiga da Pessoa Idosa](identidade/marca_horizontal.svg)
+
+Idealização, levantamento de dados e desenvolvimento: **Matheus Spricido**.
+
+Painel com validação técnica da SES-PB, para acompanhar a situação da pessoa idosa nos 223 municípios, 16 regiões de saúde e 3 macrorregiões da Paraíba.
 
 Situação: **versão de teste** do painel 1 (8 indicadores). Números do Censo definitivos; números da APS preliminares.
 
@@ -51,7 +55,7 @@ source("data-raw/02_indicador_aval_multidimensional.R")  # SIAPS (arquivo de ent
 source("data-raw/03_censo2022_sidra.R")                  # Censo 2022 pela API do SIDRA
 source("data-raw/04_monta_indicadores.R")                # base do app
 shiny::runApp("app")                       # versão com servidor, para desenvolver
-shinylive::export("app", "site")           # versão estática, para publicar
+source("data-raw/05_exporta_site.R")       # versão estática, com marca e tela de carregamento
 httpuv::runStaticServer("site")            # conferir a versão estática
 ```
 

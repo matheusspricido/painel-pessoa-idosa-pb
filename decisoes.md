@@ -13,3 +13,7 @@
 | 02/12/2026 | Índice de envelhecimento com 60 anos ou mais (RIPSA), não 65+ | Padrão da saúde; a aba 1A da v10 usa 65+ e não é comparável |
 | 02/12/2026 | Indicadores do Censo sem funil: dispersão em relação à Paraíba, sem limites | Censo é contagem completa, sem erro amostral |
 | 02/12/2026 | C6 transcrito da aba 5A da v10 (Q1/2026) até haver extração direta do SIAPS | A consulta ao SIAPS foi bloqueada nesta sessão |
+| 02/12/2026 | Nome público: **Paraíba Amiga da Pessoa Idosa**; marca e paleta próprias (pasta `identidade/`) | Aprovado por Matheus Spricido |
+| 02/12/2026 | Autoria explícita: "Idealização, levantamento de dados e desenvolvimento: Matheus Spricido" na tela de espera, cabeçalho, Sobre e rodapé | Decisão de Matheus antes de qualquer transferência institucional |
+| 02/12/2026 | Repositório fica na conta pessoal até a transferência para a ESP-PB | Transferência depende de permissão institucional |
+| 02/12/2026 | Versão 1.1: tela de carregamento, link compartilhável, clique no mapa, alerta de qualidade, comparação por região nos indicadores do Censo | Revisão crítica da v1 |
