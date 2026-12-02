@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Marca Paraíba Amiga da Pessoa Idosa">
+  <!-- Sol nascendo no horizonte (Paraíba, ponto mais oriental das Américas), acolhido por dois braços (cuidado) -->
+  <defs><clipPath id="ceu"><rect x="0" y="0" width="64" height="42"/></clipPath></defs>
+  <circle cx="32" cy="42" r="13" fill="#F2A541" clip-path="url(#ceu)"/>
+  <g stroke="#F2A541" stroke-width="3" stroke-linecap="round">
+    <line x1="32" y1="17" x2="32" y2="23"/><line x1="20" y1="22" x2="23" y2="26.5"/><line x1="44" y1="22" x2="41" y2="26.5"/>
+  </g>
+  <path d="M7 56 C2 40 8 24 20 16" fill="none" stroke="#0E5A7A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M57 56 C62 40 56 24 44 16" fill="none" stroke="#C8553D" stroke-width="5" stroke-linecap="round"/>
+  <line x1="14" y1="42" x2="50" y2="42" stroke="#0E5A7A" stroke-width="3" stroke-linecap="round"/>
+</svg>

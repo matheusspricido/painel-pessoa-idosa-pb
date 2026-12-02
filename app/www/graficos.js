@@ -4,32 +4,74 @@
   function grafico(id) {
     const el = document.getElementById(id);
     if (!el) return null;
-    if (!graficos[id] || graficos[id].getDom() !== el) graficos[id] = echarts.init(el, null, { renderer: 'canvas' });
+    if (!graficos[id] || graficos[id].getDom() !== el) {
+      graficos[id] = echarts.init(el, null, { renderer: 'canvas' });
+      // clique em município (mapa ou gráfico) seleciona o município
+      graficos[id].on('click', p => {
+        const nome = p.data && p.data.nome;
+        if (nome) Shiny.setInputValue('clique_municipio', nome, { priority: 'event' });
+      });
+    }
     return graficos[id];
   }
   window.addEventListener('resize', () => Object.values(graficos).forEach(g => g.resize()));
   const fmt = (v, u) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (u === '%' ? '%' : '');
+  const fmtN = v => v.toLocaleString('pt-BR');
   let mapaRegistrado = false;
+
+  // Janela de nível mais alto (o Shinylive roda o app dentro de um iframe do mesmo site)
+  function topo() { try { return window.top.document ? window.top : window; } catch (e) { return window; } }
+
+  function tiraSplash() {
+    try { const s = topo().document.getElementById('splash'); if (s) s.remove(); } catch (e) {}
+  }
+
+  // Link compartilhável: lê ?ind=&macro=&regiao=&muni= e mantém a barra de endereço atualizada
+  $(document).on('shiny:connected', function () {
+    let q = {};
+    try { new URLSearchParams(topo().location.search).forEach((v, k) => q[k] = v); } catch (e) {}
+    Shiny.setInputValue('parametros_url', q);
+  });
+  Shiny.addCustomMessageHandler('url', function (m) {
+    try {
+      const w = topo(); const p = new URLSearchParams();
+      Object.keys(m).forEach(k => { if (m[k] && m[k] !== 'Todas' && m[k] !== 'Nenhum') p.set(k, m[k]); });
+      const s = p.toString();
+      w.history.replaceState(null, '', w.location.pathname + (s ? '?' + s : ''));
+    } catch (e) {}
+  });
+  Shiny.addCustomMessageHandler('copiar_link', function (m) {
+    let url = window.location.href;
+    try { url = topo().location.href; } catch (e) {}
+    const ok = () => Shiny.setInputValue('link_copiado', Date.now(), { priority: 'event' });
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => window.prompt('Copie o link:', url));
+  });
 
   Shiny.addCustomMessageHandler('mapa', function (m) {
     if (m.malha && !mapaRegistrado) { echarts.registerMap('PB', m.malha); mapaRegistrado = true; }
     const g = grafico(m.id); if (!g) return;
     g.setOption({
       tooltip: { trigger: 'item', formatter: p => p.data ?
-        `<b>${p.data.nome}</b><br>${p.data.reg}<br>${fmt(p.data.value, m.unidade)} (${p.data.num} de ${p.data.den})` : '' },
-      visualMap: { min: m.min, max: m.max, left: 10, bottom: 10, calculable: false,
-        text: [fmt(m.max, m.unidade) + ' ou mais', fmt(m.min, m.unidade) + ' ou menos'],
-        inRange: { color: ['#f1eef6', '#bdc9e1', '#74a9cf', '#2b8cbe', '#045a8d'] }, textStyle: { fontSize: 11 } },
+        `<b>${p.data.nome}</b><br>${p.data.reg}<br>${fmt(p.data.value, m.unidade)} (${p.data.num} de ${p.data.den})` +
+        (p.data.alerta ? `<br><span style="color:#B5562A">⚠ ${p.data.alerta}</span>` : '') +
+        '<br><small>Clique para selecionar</small>' : '' },
+      visualMap: { min: m.min, max: m.max, orient: 'horizontal', left: 'center', bottom: 4, itemWidth: 12, itemHeight: 160,
+        calculable: false, text: [fmt(m.max, m.unidade) + ' ou mais', fmt(m.min, m.unidade) + ' ou menos'],
+        inRange: { color: ['#EEF4F6', '#B9D3DD', '#6FA3B8', '#2F7895', '#0E5A7A'] }, textStyle: { fontSize: 11 } },
       series: [{ type: 'map', map: 'PB', nameProperty: 'codarea', roam: true, selectedMode: false,
-        emphasis: { label: { show: false }, itemStyle: { areaColor: '#f6c85f' } },
+        layoutCenter: ['50%', '44%'], layoutSize: '95%',
+        emphasis: { label: { show: false }, itemStyle: { areaColor: '#F2A541' } },
         itemStyle: { borderColor: '#fff', borderWidth: 0.4 },
         data: m.dados.map(d => Object.assign({}, d, {
-          itemStyle: { opacity: d.recorte ? 1 : 0.25, borderColor: d.destaque ? '#000' : '#fff', borderWidth: d.destaque ? 2.5 : 0.4 }
+          itemStyle: { opacity: d.recorte ? 1 : 0.25, borderColor: d.destaque ? '#1F2A30' : (d.alerta ? '#B5562A' : '#fff'),
+                       borderWidth: d.destaque ? 2.5 : (d.alerta ? 1.2 : 0.4) }
         })) }],
-      graphic: [{ type: 'text', right: 10, bottom: 8, style: { text: 'Fonte: ' + m.fonte, fontSize: 10, fill: '#888' } }]
+      graphic: [{ type: 'text', right: 6, top: 4, style: { text: 'Fonte: ' + m.fonte, fontSize: 10, fill: '#888' } }]
     }, true);
+    tiraSplash();
   });
 
+  // Indicadores de serviço: gráfico de funil
   Shiny.addCustomMessageHandler('funil', function (m) {
     const g = grafico(m.id); if (!g) return;
     const linha = (dados, nome, cor, tipo) => ({ type: 'line', name: nome, data: dados, showSymbol: false, silent: true,
@@ -37,22 +79,47 @@
     const pontos = m.classes.map(c => ({ type: 'scatter', name: c.nome, itemStyle: { color: c.cor },
       data: c.pontos.map(p => ({ value: [p.x, p.y], nome: p.nome,
         symbolSize: p.destaque ? 16 : 8,
-        itemStyle: { opacity: p.recorte ? 0.9 : 0.15, borderColor: '#000', borderWidth: p.destaque ? 2 : 0 } })) }));
-    const limites = m.lim95sup ? [
-      linha(m.lim95sup, '95%', '#6fa8c7', 'dashed'), linha(m.lim95inf, '95% inf', '#e0a458', 'dashed'),
-      linha(m.lim998sup, '99,8%', '#1b6b93', 'solid'), linha(m.lim998inf, '99,8% inf', '#b5562a', 'solid')] : [];
+        itemStyle: { opacity: p.recorte ? 0.9 : 0.15, borderColor: '#1F2A30', borderWidth: p.destaque ? 2 : 0 } })) }));
     g.setOption({
-      tooltip: { trigger: 'item', formatter: p => `<b>${p.data.nome}</b><br>${fmt(p.data.value[1], m.unidade)} · ${m.xnome_curto}: ${p.data.value[0].toLocaleString('pt-BR')}` },
-      legend: { show: m.classes.length > 1, bottom: 0, itemWidth: 10, textStyle: { fontSize: 11 }, data: m.classes.map(c => c.nome) },
-      grid: { left: 55, right: 40, top: 24, bottom: m.classes.length > 1 ? 80 : 50 },
+      tooltip: { trigger: 'item', formatter: p => `<b>${p.data.nome}</b><br>${fmt(p.data.value[1], m.unidade)} · ${m.xnome_curto}: ${fmtN(p.data.value[0])}` },
+      legend: { bottom: 0, itemWidth: 10, textStyle: { fontSize: 11 }, data: m.classes.map(c => c.nome) },
+      grid: { left: 55, right: 40, top: 28, bottom: 80 },
       xAxis: { type: 'log', min: m.xmin, max: m.xmax, name: m.xnome, nameLocation: 'middle', nameGap: 28,
-        axisLabel: { formatter: v => v.toLocaleString('pt-BR') } },
-      yAxis: { type: 'value', min: 0, max: m.ymax, name: m.ynome, nameLocation: 'middle', nameGap: 38 },
-      series: limites.concat([
-        { type: 'line', data: [], markLine: { silent: true, symbol: 'none', lineStyle: { color: '#333', width: 1.5, type: 'solid' },
+        axisLabel: { formatter: v => fmtN(v) } },
+      yAxis: { type: 'value', min: 0, max: 100, name: '%', nameLocation: 'middle', nameGap: 38 },
+      series: [
+        linha(m.lim95sup, '95%', '#6FA3B8', 'dashed'), linha(m.lim95inf, '95% inf', '#E0A458', 'dashed'),
+        linha(m.lim998sup, '99,8%', '#0E5A7A', 'solid'), linha(m.lim998inf, '99,8% inf', '#B5562A', 'solid'),
+        { type: 'line', data: [], markLine: { silent: true, symbol: 'none', lineStyle: { color: '#1F2A30', width: 1.5, type: 'solid' },
           label: { formatter: 'Paraíba: ' + fmt(m.p0, m.unidade), position: 'insideStartTop' }, data: [{ yAxis: m.p0 }] } }
-      ]).concat(pontos),
+      ].concat(pontos),
       graphic: [{ type: 'text', right: 10, top: 0, style: { text: m.nota, fontSize: 10, fill: '#888' } }]
+    }, true);
+  });
+
+  // Indicadores do Censo: municípios agrupados por região de saúde, com o valor da região e da Paraíba
+  Shiny.addCustomMessageHandler('regioes', function (m) {
+    const g = grafico(m.id); if (!g) return;
+    const pontos = m.pontos.map(p => ({ value: [p.i + p.j, p.y], nome: p.nome, reg: m.regioes[p.i],
+      symbolSize: p.destaque ? 16 : 7,
+      itemStyle: { color: '#2F7895', opacity: p.recorte ? 0.85 : 0.15, borderColor: '#1F2A30', borderWidth: p.destaque ? 2 : 0 } }));
+    const regs = m.valor_regiao.map((v, i) => ({ value: [i, v], nome_reg: m.regioes[i] }));
+    g.setOption({
+      tooltip: { trigger: 'item', formatter: p => p.data.nome ?
+        `<b>${p.data.nome}</b><br>${p.data.reg}<br>${fmt(p.data.value[1], m.unidade)}<br><small>Clique para selecionar</small>` :
+        `<b>${p.data.nome_reg}</b><br>valor da região: ${fmt(p.data.value[1], m.unidade)}` },
+      grid: { left: 50, right: 16, top: 28, bottom: 70 },
+      xAxis: { type: 'value', min: -0.6, max: m.regioes.length - 0.4, interval: 1,
+        axisLabel: { formatter: v => (Number.isInteger(v) && m.rotulos[v]) ? m.rotulos[v] : '', fontSize: 10, rotate: 0, hideOverlap: false },
+        splitLine: { show: false }, name: 'Região de saúde', nameLocation: 'middle', nameGap: 30 },
+      yAxis: { type: 'value', min: 0, max: m.ymax, name: m.ynome, nameLocation: 'middle', nameGap: 36 },
+      legend: { bottom: 0, itemWidth: 12, textStyle: { fontSize: 11 }, data: ['Municípios', 'Valor da região'] },
+      series: [
+        { type: 'scatter', name: 'Municípios', data: pontos, itemStyle: { color: '#2F7895' } },
+        { type: 'scatter', name: 'Valor da região', data: regs, symbol: 'rect', symbolSize: [22, 4], itemStyle: { color: '#C8553D' }, z: 5 },
+        { type: 'line', data: [], markLine: { silent: true, symbol: 'none', lineStyle: { color: '#1F2A30', width: 1.5 },
+          label: { formatter: 'Paraíba: ' + fmt(m.p0, m.unidade), position: 'insideEndTop' }, data: [{ yAxis: m.p0 }] } }
+      ]
     }, true);
   });
 })();
