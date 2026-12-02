@@ -1,0 +1,20 @@
+id: unipessoal_60
+nome: Domicílios unipessoais entre os domicílios chefiados por pessoa idosa
+painel: 1
+tipo: censo
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: >
+  Entre os domicílios cuja pessoa responsável tem 60 anos ou mais, a proporção em que ela mora
+  sozinha. Aproxima o número de pessoas idosas que vivem sós.
+formula: "numerador ÷ denominador × 100"
+numerador: Domicílios particulares unipessoais com responsável de 60 anos ou mais.
+denominador: Domicílios particulares com responsável de 60 anos ou mais.
+fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9879."
+fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9879."
+competencia: "2022"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores."
+comparacao: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
+cuidados:
+  - Unidade é o domicílio, não a pessoa. Não inclui idosos que moram sós em domicílios coletivos (ILPI).

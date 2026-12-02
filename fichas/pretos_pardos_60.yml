@@ -1,0 +1,19 @@
+id: pretos_pardos_60
+nome: Proporção de pessoas pretas e pardas entre os idosos
+painel: 1
+tipo: censo
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: Composição por cor ou raça da população de 60 anos ou mais (pretos e pardos somados, como na classificação de população negra).
+formula: "numerador ÷ denominador × 100"
+numerador: Pessoas de 60 anos ou mais de cor ou raça preta ou parda.
+denominador: Pessoas de 60 anos ou mais.
+fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9606."
+fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9606."
+competencia: "2022"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores."
+comparacao: "Contagem completa; serve de referência para avaliar equidade nos registros de cuidado."
+cuidados:
+  - A tabela por município mostra também branca, amarela e indígena.
+  - Os sistemas da APS (SIAPS, C6) ainda não estão abertos por cor ou raça neste painel; o cruzamento só entra quando houver numerador e denominador.

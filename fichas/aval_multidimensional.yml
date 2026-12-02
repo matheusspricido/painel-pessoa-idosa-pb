@@ -1,0 +1,40 @@
+id: aval_multidimensional
+nome: Pessoas idosas com registro de avaliação multidimensional na APS
+painel: 1
+tipo: servico
+versao_formula: "1.0"
+situacao: preliminar
+o_que_mede: >
+  Proporção de pessoas com 60 anos ou mais residentes no município que tiveram
+  o procedimento "Avaliação multidimensional da pessoa idosa" registrado na
+  Atenção Primária em 12 meses. Mede registro, não aplicação do IVCF-20 nem
+  grau de vulnerabilidade.
+formula: "numerador ÷ denominador × 100"
+numerador: >
+  Pessoas únicas com o procedimento SIGTAP 03.01.09.003-3 registrado na APS,
+  por município, na janela de 12 meses (competências de registro).
+denominador: >
+  População de 60 anos ou mais do município, Censo Demográfico 2022 (IBGE).
+  PROVISÓRIO: a regra do painel pede a estimativa populacional do ano do registro;
+  com o Censo fixo a cobertura de 2025–2026 fica superestimada.
+fonte_numerador: >
+  SIAPS – Relatórios Públicos – Vigilância de Práticas Assistenciais – Procedimentos
+  (siaps.saude.gov.br/publico/praticas-assistenciais), filtro SIGTAP 0301090033, UF = PB.
+  Extração de 22/10/2026, transcrita da PLANILHA MÃE v10, aba 5B_IVCF20_PROXY_SIAPS.
+fonte_denominador: IBGE, Censo Demográfico 2022.
+competencia: "out/2025 a set/2026 (set/2026 ainda em consolidação na data da extração)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba, sexo]
+recortes_nao_permitidos:
+  - tipo de equipe (só como distribuição; uma pessoa pode estar em mais de uma equipe)
+  - Brasil (sem extração harmonizada)
+agregacao: >
+  Região, macro e Paraíba = soma dos numeradores municipais ÷ soma dos denominadores.
+  É uma soma de pessoas únicas por município: uma pessoa registrada em dois
+  municípios conta duas vezes. Total da PB = 105.409 (soma dos municípios).
+comparacao: >
+  Gráfico de funil contra a proporção da Paraíba, com limites de 95% e 99,8%.
+  Fora dos limites indica diferença maior do que o acaso explicaria, não qualidade.
+cuidados:
+  - Município com menos de 1% e rede estruturada provavelmente usa sistema próprio que não exporta o procedimento (ex.: João Pessoa, 0,3%).
+  - Desde fev/2025 (PEC 5.3.24) o preenchimento do IVCF-20 gera o procedimento automaticamente; antes disso o registro era manual.
+  - Não traz o escore nem o estrato (robusto, em risco, frágil).
