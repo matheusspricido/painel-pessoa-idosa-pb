@@ -38,7 +38,7 @@ names(fichas) <- ordem
 stopifnot(all(sort(unique(longo$indicador)) == sort(ordem)))
 
 # Colunas extras exibidas na tabela de alguns indicadores
-extras <- censo |> transmute(cod7, p60_branca, p60_preta, p60_parda, p60_amarela, p60_indigena)
+extras <- censo |> transmute(cod7, p60_branca, p60_preta, p60_parda, p60_amarela, p60_indigena, p60_homens, p60_mulheres)
 muni <- mestra |> left_join(extras, by = "cod7") |>
   left_join(aval |> select(cod7, aval_janela_anterior = numerador_janela_anterior, aval_mulheres = mulheres, aval_homens = homens), by = "cod7") |>
   left_join(c6 |> select(cod7, c6_otimo = otimo, c6_bom = bom, c6_suficiente = suficiente, c6_regular = regular), by = "cod7")
@@ -49,6 +49,9 @@ write.csv(longo, "app/dados/indicadores.csv", row.names = FALSE, fileEncoding = 
 write.csv(muni, "app/dados/municipios.csv", row.names = FALSE, fileEncoding = "UTF-8")
 writeLines(toJSON(fichas, auto_unbox = TRUE, pretty = TRUE), "app/dados/fichas.json", useBytes = TRUE)
 file.copy("data-raw/referencia/malha_municipios_pb_ibge_minima.geojson", "app/dados/malha_pb.geojson", overwrite = TRUE)
+writeLines(toJSON(list(versao = readLines("VERSION")[1],
+                       gerado_em = format(Sys.time(), "%d/%m/%Y", tz = "America/Fortaleza")), auto_unbox = TRUE),
+           "app/dados/versao.json")
 
 # Resumo estadual para conferência
 res <- longo |> group_by(indicador) |>
