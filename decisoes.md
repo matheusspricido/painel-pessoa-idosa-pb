@@ -28,3 +28,4 @@
 | 02/12/2026 | O painel abre na Visão geral da Paraíba | Fluxo recorte → visão geral → indicador |
 | 02/12/2026 | v1.4 – bloco da APS: dimensão "período" na base; avaliação multidimensional com duas janelas de 12 meses por município (out/24–set/25 e out/25–set/26) e série mensal só da Paraíba (jan/2024–set/2026); C6 com as 4 faixas de conceito por território e série estadual (Q2/2025, Q3/2025, Q1/2026) | Únicos recortes de tempo com numerador e denominador nas entradas atuais (regra 1) |
 | 02/12/2026 | C6 sem selo "instável": o conceito de cada equipe é resultado oficial, não estimativa | Evitar alerta em quase todos os municípios |
+| 02/12/2026 | v1.4.1: links compartilhados abrem exatamente o que foi enviado (aba, indicador, recorte, território); a escolha de recorte não se perde quando a tela se redesenha | Correção encontrada na conferência da publicação |
