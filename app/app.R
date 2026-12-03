@@ -9,6 +9,7 @@ library(jsonlite)
 catalogo <- jsonlite::fromJSON("dados/catalogo.json", simplifyVector = FALSE)
 terr     <- read.csv("dados/territorios.csv", colClasses = c(cod = "character"), encoding = "UTF-8")
 extras   <- read.csv("dados/municipios.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
+proj     <- read.csv("dados/projecao.csv", encoding = "UTF-8")   # IBGE, Projeções da População, Revisão 2024
 malha    <- jsonlite::fromJSON("dados/malha_pb.geojson", simplifyVector = FALSE)
 versao   <- jsonlite::fromJSON("dados/versao.json")
 muni     <- terr[terr$nivel == "municipio", ]
@@ -86,6 +87,13 @@ body{background:var(--pa-areia)}
 .vg-cab .sub{color:#55626A}
 .vg-bloco{color:var(--pa-azul);font-size:1.05rem;font-weight:700;margin:18px 0 8px;border-bottom:2px solid #E7E2D6;padding-bottom:4px}
 .vg-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.vg-proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.vg-proj .graf{height:340px;width:100%}
+.vg-proj-fatos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.vg-proj-fatos div{background:#fff;border:1px solid #E7E2D6;border-left:4px solid var(--pa-terra);border-radius:8px;padding:8px 12px}
+.vg-proj-fatos b{display:block;font-size:1.25rem;color:var(--pa-tinta)}
+.vg-proj-fatos span{font-size:.78rem;color:#55626A}
+.vg-texto{font-size:.9rem;color:#34424A;max-width:980px}
 .vg-card{background:#fff;border:1px solid #E7E2D6;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .vg-card .t{font-size:.85rem;color:#55626A;min-height:2.2em}
 .vg-card .v{font-size:1.6rem;font-weight:700;color:var(--pa-tinta);line-height:1.1}
@@ -96,6 +104,7 @@ body{background:var(--pa-areia)}
 .vg-num{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .vg-num div{background:#fff;border:1px solid #E7E2D6;border-left:4px solid var(--pa-sol);border-radius:8px;padding:8px 12px}
 .vg-num b{display:block;font-size:1.25rem;color:var(--pa-tinta)}
+.vg-num em{display:block;font-style:normal;font-size:.8rem;font-weight:600;color:var(--pa-azul);margin:-2px 0 2px}
 .vg-num span{font-size:.78rem;color:#55626A}
 .vg-pos{position:relative;height:18px;margin:6px 4px 0}
 .vg-pos .trilho{position:absolute;top:8px;left:0;right:0;height:3px;background:#E7E2D6;border-radius:2px}
@@ -133,6 +142,13 @@ ui <- page_navbar(
       ),
       uiOutput("vg_cabecalho"),
       uiOutput("vg_corpo"),
+      uiOutput("vg_projecao_texto"),
+      div(class = "vg-proj",
+        card(card_header("Pessoas com 60 anos ou mais na população (%)"), div(id = "proj_pct", class = "graf")),
+        card(card_header("Índice de envelhecimento: idosos para cada 100 crianças"), div(id = "proj_ie", class = "graf"))),
+      tags$small(class = "text-muted d-block mb-3",
+        "Fonte: IBGE, Projeções da População, Revisão 2024 (2000–2070) e Revisão 2018 (SIDRA, tabela 7358). Idosos = 60 anos ou mais; crianças = 0 a 14 anos. ",
+        "A projeção se refere a 1º de julho de cada ano e inclui ajustes metodológicos do IBGE; por isso seus valores não coincidem exatamente com os do Censo 2022 usados nos cartões acima."),
       uiOutput("rodape_vg")
     )
   ),
@@ -563,24 +579,68 @@ server <- function(input, output, session) {
             if (t$nivel == "macro") muni$cod[muni$macro == i$macro] else muni$cod
     e <- extras[extras$cod7 %in% cods, ]
     av_h <- n("aval_multidimensional", "sexo", "homens"); av_m <- n("aval_multidimensional", "sexo", "mulheres")
+    pv <- function(id, txt, rt = "total", rv = "total") paste0(fmt_v(n(id, rt, rv, "valor")), " ", txt)
+    pc <- function(a, b) fmt_v(if (is.na(b) || b == 0) NA else a / b * 100, d = 0)
+    c6 <- c(sum(e$c6_otimo), sum(e$c6_bom), sum(e$c6_suficiente), sum(e$c6_regular)); c6t <- sum(c6)
+    # cada item: número absoluto, percentual (com o denominador dito) e rótulo
     num <- list(
-      c(fmt_n(n("pct_60")), "pessoas com 60 anos ou mais"),
-      c(fmt_n(n("pct_80_idosos")), "pessoas com 80 anos ou mais"),
-      c(fmt_n(n("pct_rural_60")), "idosos na zona rural"),
-      c(fmt_n(n("analfabetismo_60")), "idosos não alfabetizados"),
-      c(fmt_n(n("analfabetismo_60", "faixa_etaria", "80+")), "idosos de 80+ não alfabetizados"),
-      c(fmt_n(n("unipessoal_60")), "idosos que moram sozinhos (domicílios)"),
-      c(fmt_n(n("pretos_pardos_60")), "idosos pretos e pardos"),
-      c(fmt_n(n("aval_multidimensional")), paste0("pessoas com avaliação multidimensional", if (t$nivel != "municipio") " (soma dos municípios)" else "")),
-      c(formatC(av_h / av_m * 100, format = "f", digits = 1, decimal.mark = ","), "homens avaliados para cada 100 mulheres avaliadas"),
-      c(fmt_n(n("c6_otimo_bom", campo = "denominador")), "equipes eSF/eAP avaliadas no C6"),
-      c(paste0(fmt_n(sum(e$c6_otimo)), " / ", fmt_n(sum(e$c6_bom)), " / ", fmt_n(sum(e$c6_suficiente)), " / ", fmt_n(sum(e$c6_regular))),
+      c(fmt_n(n("pct_60")), pv("pct_60", "da população"), "pessoas com 60 anos ou mais"),
+      c(fmt_n(n("pct_80_idosos")), pv("pct_80_idosos", "dos idosos"), "pessoas com 80 anos ou mais"),
+      c(fmt_n(n("pct_rural_60")), pv("pct_rural_60", "dos idosos"), "idosos na zona rural"),
+      c(fmt_n(n("analfabetismo_60")), pv("analfabetismo_60", "dos idosos"), "idosos não alfabetizados"),
+      c(fmt_n(n("analfabetismo_60", "faixa_etaria", "80+")), pv("analfabetismo_60", "dos idosos de 80+", "faixa_etaria", "80+"),
+        "idosos de 80+ não alfabetizados"),
+      c(fmt_n(n("unipessoal_60")), pv("unipessoal_60", "dos domicílios com responsável idoso"), "idosos que moram sozinhos (domicílios)"),
+      c(fmt_n(n("pretos_pardos_60")), pv("pretos_pardos_60", "dos idosos"), "idosos pretos e pardos"),
+      c(fmt_n(n("aval_multidimensional")), pv("aval_multidimensional", "dos idosos (Censo 2022)"),
+        paste0("pessoas com avaliação multidimensional", if (t$nivel != "municipio") " (soma dos municípios)" else "")),
+      c(formatC(av_h / av_m * 100, format = "f", digits = 1, decimal.mark = ","),
+        paste0(fmt_v(n("aval_multidimensional", "sexo", "homens", "valor")), " dos homens · ",
+               fmt_v(n("aval_multidimensional", "sexo", "mulheres", "valor")), " das mulheres"),
+        "homens avaliados para cada 100 mulheres avaliadas"),
+      c(fmt_n(n("c6_otimo_bom", campo = "denominador")), pv("c6_otimo_bom", "ótimo ou bom"), "equipes eSF/eAP avaliadas no C6"),
+      c(paste0(fmt_n(c6[1]), " / ", fmt_n(c6[2]), " / ", fmt_n(c6[3]), " / ", fmt_n(c6[4])),
+        paste(sapply(c6, pc, b = c6t), collapse = " / "),
         "equipes no C6: ótimo / bom / suficiente / regular"))
     tagList(
       div(class = "vg-bloco", "Em números"),
-      div(class = "vg-num", lapply(num, function(x) div(tags$b(x[1]), span(x[2])))),
+      div(class = "vg-num", lapply(num, function(x) div(tags$b(x[1]), tags$em(x[2]), span(x[3])))),
       blocos_ui)
   })
+
+  # ---- Projeção do IBGE (só existe para estados e regiões) ----
+  ano_hoje <- min(max(as.integer(format(Sys.Date(), "%Y")), 2000L), 2070L)
+  pp <- function(loc) proj[proj$local == loc, ]
+  virada <- function(v, anos) anos[which(v >= 100)[1]]
+  pj <- pp("Paraíba"); v_pb <- virada(pj$ie60, pj$ano); v_ne <- virada(pp("Nordeste")$ie60, pp("Nordeste")$ano)
+  v_br <- virada(pp("Brasil")$ie60, pp("Brasil")$ano); r18 <- pj[!is.na(pj$ie60_rev2018), ]; v_18 <- virada(r18$ie60_rev2018, r18$ano)
+  fv <- function(x, d = 1) formatC(x, format = "f", digits = d, decimal.mark = ",")
+  output$vg_projecao_texto <- renderUI({
+    h <- pj[pj$ano == ano_hoje, ]; f <- pj[pj$ano == 2070, ]; pico <- pj[which.max(pj$pop_total), ]
+    tagList(
+      div(class = "vg-bloco", "Para onde vamos: projeção do IBGE até 2070"),
+      if (vg()$nivel != "uf") tags$p(class = "vg-texto text-muted",
+        "O IBGE projeta a população apenas para estados e regiões; não há projeção oficial por município. Os números abaixo são da Paraíba."),
+      div(class = "vg-proj-fatos",
+        div(tags$b(paste0(fv(h$pct_60), "%")), span(paste0("da população da Paraíba tem 60 anos ou mais em ", ano_hoje, " (", fmt_n(h$pop_60), " pessoas)"))),
+        div(tags$b(v_pb), span(paste0("ano em que a Paraíba passa a ter mais idosos que crianças (índice acima de 100); Nordeste: ", v_ne, "; Brasil: ", v_br))),
+        div(tags$b(paste0(fv(f$pct_60), "%")), span(paste0("da população terá 60 anos ou mais em 2070 (", fmt_n(f$pop_60), " pessoas)"))),
+        div(tags$b(fv(f$ie60 / 100, 1)), span(paste0("idosos para cada criança em 2070 (índice de envelhecimento ", fv(f$ie60, 0), ")")))),
+      tags$p(class = "vg-texto", tags$b("O que é o índice de envelhecimento? "), paste0(
+        "É o número de pessoas com 60 anos ou mais para cada 100 crianças de 0 a 14 anos. Abaixo de 100, há mais crianças do que idosos; ",
+        "acima de 100, há mais idosos. Em ", ano_hoje, " a Paraíba está em ", fv(h$ie60, 1), ". Pela projeção do IBGE, cruza a linha de 100 em ",
+        v_pb, " e chega a ", fv(f$ie60, 0), " em 2070. A população total da Paraíba deve atingir o máximo em ", pico$ano,
+        " (", fmt_n(pico$pop_total), " pessoas) e depois diminuir, enquanto o número de idosos continua crescendo.")),
+      tags$p(class = "vg-texto text-muted", paste0(
+        "Na projeção anterior do IBGE (Revisão 2018), a virada da Paraíba seria em ", v_18,
+        ". A Revisão 2024, refeita com o Censo 2022, antecipou a virada em ", v_18 - v_pb, " anos (linha tracejada clara no gráfico).")))
+  })
+  serie <- function(loc, campo) lapply(pp(loc)[[campo]], function(v) if (is.na(v)) NULL else v)
+  session$sendCustomMessage("projecao", list(
+    anos = pj$ano, hoje = ano_hoje, virada = v_pb, virada18 = v_18,
+    pct = list(pb = serie("Paraíba", "pct_60"), ne = serie("Nordeste", "pct_60"), br = serie("Brasil", "pct_60")),
+    ie = list(pb = serie("Paraíba", "ie60"), ne = serie("Nordeste", "ie60"), br = serie("Brasil", "ie60"),
+              pb18 = serie("Paraíba", "ie60_rev2018"))))
 
   output$rodape_vg <- renderUI(div(class = "rodape",
     paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, ". "),
