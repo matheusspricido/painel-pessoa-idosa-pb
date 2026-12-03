@@ -1,57 +1,61 @@
 # Paraíba Amiga da Pessoa Idosa – Painel de indicadores
-# Painel 1: Envelhecimento, equidade e cuidado na APS (8 indicadores)
+# Esteira v2: telas geradas a partir do catálogo (dados/catalogo.json) e da base longa (dados/ind/<id>.csv)
 library(shiny)
 library(bslib)
 library(reactable)
 library(jsonlite)
 
-# ---- Dados -------------------------------------------------------------------
-ind    <- read.csv("dados/indicadores.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
-muni   <- read.csv("dados/municipios.csv", colClasses = c(cod7 = "character", cod6 = "character"), encoding = "UTF-8")
-fichas <- jsonlite::fromJSON("dados/fichas.json", simplifyVector = FALSE)
-malha  <- jsonlite::fromJSON("dados/malha_pb.geojson", simplifyVector = FALSE)
-versao <- jsonlite::fromJSON("dados/versao.json")
+# ---- Catálogo, territórios e dados ---------------------------------------------------
+catalogo <- jsonlite::fromJSON("dados/catalogo.json", simplifyVector = FALSE)
+terr     <- read.csv("dados/territorios.csv", colClasses = c(cod = "character"), encoding = "UTF-8")
+extras   <- read.csv("dados/municipios.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
+malha    <- jsonlite::fromJSON("dados/malha_pb.geojson", simplifyVector = FALSE)
+versao   <- jsonlite::fromJSON("dados/versao.json")
+muni     <- terr[terr$nivel == "municipio", ]
+regioes  <- terr[terr$nivel == "regiao", ]; regioes <- regioes[order(regioes$regiao_saude), ]
 
-ind <- merge(ind, muni[, c("cod7", "municipio", "macro", "regiao_saude", "regiao_saude_nome")], by = "cod7")
+cache <- new.env()
+dados_ind <- function(id) {                      # carrega o indicador só quando é aberto
+  if (is.null(cache[[id]])) cache[[id]] <- read.csv(file.path("dados/ind", paste0(id, ".csv")),
+                                                    colClasses = c(cod = "character", nota = "character"),
+                                                    encoding = "UTF-8", na.strings = "NA")
+  cache[[id]]$nota[is.na(cache[[id]]$nota)] <- ""
+  cache[[id]]
+}
 
-# Alerta de qualidade: registro abaixo de 1% na avaliação multidimensional
-ind$alerta <- ifelse(ind$indicador == "aval_multidimensional" & ind$valor < 1,
-                     "Registro abaixo de 1%: provável falha de envio do procedimento (sistema próprio)", "")
+rotulo_recorte <- c(total = "Total", sexo = "Sexo", faixa_etaria = "Faixa etária", situacao = "Situação do domicílio")
+rotulo_valor <- c(total = "Total", homens = "Homens", mulheres = "Mulheres", urbana = "Urbana", rural = "Rural")
+rv_label <- function(v) ifelse(v %in% names(rotulo_valor), rotulo_valor[v], v)
 
-fmt_n   <- function(x) formatC(x, format = "d", big.mark = ".")
-fmt_v   <- function(x, u = "%", d = 1) paste0(formatC(x, format = "f", digits = d, decimal.mark = ","), if (u == "%") "%" else "")
-unid    <- function(id) if (!is.null(fichas[[id]]$unidade)) fichas[[id]]$unidade else "%"
-tipo    <- function(id) fichas[[id]]$tipo
-fonte_curta <- function(id) switch(tipo(id), censo = "IBGE, Censo 2022", if (id == "c6_otimo_bom") "SIAPS" else "SIAPS; IBGE")
-rotulo_x <- function(id) switch(id, c6_otimo_bom = "Equipes avaliadas", "Pessoas com 60 anos ou mais")
+blocos <- unique(sapply(catalogo, `[[`, "bloco"))
+escolhas <- lapply(blocos, function(b) {
+  ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == b]
+  setNames(ids, sapply(catalogo[ids], `[[`, "nome_curto"))
+}); names(escolhas) <- blocos
 
-nomes_curtos <- c(
-  pct_60 = "Pessoas com 60 anos ou mais (% da população)",
-  pct_80_idosos = "Pessoas com 80 anos ou mais (% dos idosos)",
-  indice_envelhecimento = "Índice de envelhecimento",
-  analfabetismo_60 = "Idosos não alfabetizados",
-  unipessoal_60 = "Idosos que moram sozinhos (domicílios)",
-  pretos_pardos_60 = "Idosos pretos e pardos",
-  aval_multidimensional = "Avaliação multidimensional registrada na APS",
-  c6_otimo_bom = "Equipes Ótimo ou Bom no C6 (cuidado da pessoa idosa)")
-ids_censo   <- c("pct_60", "pct_80_idosos", "indice_envelhecimento", "analfabetismo_60", "unipessoal_60", "pretos_pardos_60")
-ids_servico <- c("aval_multidimensional", "c6_otimo_bom")
-escolhas <- list("População e condições de vida (Censo 2022)" = setNames(ids_censo, nomes_curtos[ids_censo]),
-                 "Cuidado na Atenção Primária" = setNames(ids_servico, nomes_curtos[ids_servico]))
-regioes_ord <- unique(muni[order(muni$regiao_saude), c("regiao_saude", "regiao_saude_nome")])
+ids_serie <- names(catalogo)[sapply(catalogo, function(f) !is.null(f$serie))]
+escolhas_terr <- list(
+  "Estado" = c("Paraíba" = "uf:25"),
+  "Macrorregiões" = setNames(paste0("macro:", terr$cod[terr$nivel == "macro"]), terr$nome[terr$nivel == "macro"]),
+  "Regiões de saúde" = setNames(paste0("regiao:", regioes$cod), regioes$nome),
+  "Municípios" = setNames(paste0("municipio:", muni$cod[order(muni$nome)]), sort(muni$nome)))
 
-# ---- Funil: limites binomiais com ajuste opcional para diferenças de registro ----
+fmt_n <- function(x) formatC(x, format = "d", big.mark = ".")
+fmt_v <- function(x, u = "%", d = 1) ifelse(is.na(x), "não se aplica",
+  paste0(formatC(x, format = "f", digits = d, decimal.mark = ","), if (u == "%") "%" else ""))
+unid  <- function(id) if (!is.null(catalogo[[id]]$unidade)) catalogo[[id]]$unidade else "%"
+fonte_curta <- function(id) if (catalogo[[id]]$tipo == "censo") "IBGE, Censo 2022" else if (id == "c6_otimo_bom") "SIAPS" else "SIAPS; IBGE"
+rotulo_x <- function(id) if (id == "c6_otimo_bom") "Equipes avaliadas" else "Pessoas com 60 anos ou mais"
+
+# ---- Funil -------------------------------------------------------------------------------
 calc_phi <- function(x, n, p0) {
-  z  <- (x / n - p0) / sqrt(p0 * (1 - p0) / n)
-  q  <- quantile(z, c(0.1, 0.9))
-  max(1, mean(pmin(pmax(z, q[1]), q[2])^2))
+  z <- (x / n - p0) / sqrt(p0 * (1 - p0) / n); q <- quantile(z, c(0.1, 0.9), na.rm = TRUE)
+  max(1, mean(pmin(pmax(z, q[1]), q[2])^2, na.rm = TRUE))
 }
 classifica <- function(x, n, p0, phi) {
   se <- sqrt(phi * p0 * (1 - p0) / n); p <- x / n
-  ifelse(p > p0 + 3.09 * se, "Muito acima da PB",
-  ifelse(p > p0 + 1.96 * se, "Acima da PB",
-  ifelse(p < p0 - 3.09 * se, "Muito abaixo da PB",
-  ifelse(p < p0 - 1.96 * se, "Abaixo da PB", "Dentro do esperado"))))
+  ifelse(p > p0 + 3.09 * se, "Muito acima da PB", ifelse(p > p0 + 1.96 * se, "Acima da PB",
+  ifelse(p < p0 - 3.09 * se, "Muito abaixo da PB", ifelse(p < p0 - 1.96 * se, "Abaixo da PB", "Dentro do esperado"))))
 }
 cores_classe <- c("Muito acima da PB" = "#0E5A7A", "Acima da PB" = "#6FA3B8", "Dentro do esperado" = "#A3A9AD",
                   "Abaixo da PB" = "#E0A458", "Muito abaixo da PB" = "#B5562A")
@@ -74,12 +78,36 @@ body{background:var(--pa-areia)}
 .caixa-sub{font-size:.78rem;color:#55626A}
 .card-header{background:#fff;font-weight:600;color:var(--pa-azul)}
 .subtitulo{color:#55626A;margin-bottom:4px}
+.chip{display:inline-block;background:#EEF4F6;color:var(--pa-azul);border-radius:14px;padding:2px 10px;font-size:.8rem;margin:0 6px 4px 0}
 .alerta-qualidade{background:#FBEDE8;border-left:4px solid var(--pa-terra);padding:8px 12px;border-radius:6px;font-size:.85rem;margin-bottom:10px}
-.autoria-sobre{border-left:4px solid var(--pa-sol);padding:6px 12px;background:var(--pa-areia);border-radius:6px;margin:10px 0}
 .rodape{font-size:.8rem;color:#55626A;border-top:1px solid #E7E2D6;margin-top:18px;padding:12px 4px}
+.vg-cab{background:#fff;border:1px solid #E7E2D6;border-top:4px solid var(--pa-sol);border-radius:10px;padding:16px 20px;margin-bottom:14px}
+.vg-cab h3{color:var(--pa-azul);margin:0 0 4px}
+.vg-cab .sub{color:#55626A}
+.vg-bloco{color:var(--pa-azul);font-size:1.05rem;font-weight:700;margin:18px 0 8px;border-bottom:2px solid #E7E2D6;padding-bottom:4px}
+.vg-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.vg-card{background:#fff;border:1px solid #E7E2D6;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.vg-card .t{font-size:.85rem;color:#55626A;min-height:2.2em}
+.vg-card .v{font-size:1.6rem;font-weight:700;color:var(--pa-tinta);line-height:1.1}
+.vg-card .c{font-size:.78rem;color:#55626A}
+.vg-card .r{font-size:.78rem;color:var(--pa-azul)}
+.vg-card .aviso{font-size:.75rem;color:var(--pa-terra)}
+.vg-card a{font-size:.78rem}
+.vg-num{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.vg-num div{background:#fff;border:1px solid #E7E2D6;border-left:4px solid var(--pa-sol);border-radius:8px;padding:8px 12px}
+.vg-num b{display:block;font-size:1.25rem;color:var(--pa-tinta)}
+.vg-num span{font-size:.78rem;color:#55626A}
+.vg-pos{position:relative;height:18px;margin:6px 4px 0}
+.vg-pos .trilho{position:absolute;top:8px;left:0;right:0;height:3px;background:#E7E2D6;border-radius:2px}
+.vg-pos .pb{position:absolute;top:2px;width:2px;height:14px;background:var(--pa-tinta)}
+.vg-pos .eu{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--pa-sol);border:2px solid #fff;box-shadow:0 0 0 1px var(--pa-sol)}
+.vg-pos-leg{display:flex;justify-content:space-between;font-size:.68rem;color:#8A949A;margin:0 4px}
+@media print{.navbar,.bslib-sidebar-layout>.sidebar,.no-print,.rodape a{display:none!important}
+  .vg-card,.vg-num div{break-inside:avoid}body{background:#fff}}
+.autoria-sobre{border-left:4px solid var(--pa-sol);padding:6px 12px;background:var(--pa-areia);border-radius:6px;margin:10px 0}
 "
 
-# ---- Interface -----------------------------------------------------------------
+# ---- Interface ---------------------------------------------------------------------------
 ui <- page_navbar(
   title = div(class = "marca", tags$img(src = "marca.svg", alt = ""),
               div("Paraíba Amiga da Pessoa Idosa", tags$small("Painel de indicadores · por Matheus Spricido"))),
@@ -88,25 +116,47 @@ ui <- page_navbar(
   theme = bs_theme(version = 5, primary = "#0E5A7A", secondary = "#C8553D", warning = "#F2A541",
                    fg = "#1F2A30", bg = "#FFFFFF", base_font = font_collection("system-ui", "sans-serif")),
   fillable = FALSE,
+  id = "abas",
   nav_panel(
-    "Envelhecimento, equidade e APS",
+    "Visão geral", value = "visao",
     layout_sidebar(
       sidebar = sidebar(
         width = 300,
-        selectInput("ind", "Indicador", escolhas, selected = "pct_60"),
+        selectInput("vg_terr", "Território", escolhas_terr, selected = "uf:25"),
+        tags$small(class = "text-muted d-block mb-2",
+          "Escolha a Paraíba, uma macrorregião, uma região de saúde ou um município. Cada cartão leva ao indicador completo."),
+        actionButton("copiar_vg", "Copiar link desta visão", icon = icon("link"), class = "btn-outline-primary btn-sm no-print"),
+        tags$button(class = "btn btn-outline-secondary btn-sm mt-2 no-print", onclick = "window.print()", icon("print"), " Imprimir / salvar PDF"),
+        hr(),
+        tags$small(class = "text-muted",
+          "Barra de posição: o círculo laranja é o território; o traço escuro é a Paraíba; as pontas são o menor e o maior valor entre os 223 municípios.")
+      ),
+      uiOutput("vg_cabecalho"),
+      uiOutput("vg_corpo"),
+      uiOutput("rodape_vg")
+    )
+  ),
+  nav_panel(
+    "Indicadores", value = "indicadores",
+    layout_sidebar(
+      sidebar = sidebar(
+        width = 300,
+        selectInput("ind", "Indicador", escolhas, selected = names(catalogo)[1]),
+        uiOutput("seletor_periodo"),
+        uiOutput("seletor_recorte"),
         selectInput("macro", "Macrorregião", c("Todas", sort(unique(muni$macro)))),
-        selectInput("regiao", "Região de saúde", c("Todas", regioes_ord$regiao_saude_nome)),
-        selectInput("muni", "Município em destaque", c("Nenhum", sort(muni$municipio))),
+        selectInput("regiao", "Região de saúde", c("Todas", regioes$nome)),
+        selectInput("muni", "Município em destaque", c("Nenhum", sort(muni$nome))),
+        conditionalPanel("input.muni != 'Nenhum'",
+          checkboxInput("mesmo_porte", "Comparar com municípios do mesmo porte", FALSE)),
         tags$small(class = "text-muted", "Dica: clique em um município no mapa ou no gráfico para destacá-lo."),
-        conditionalPanel(
-          sprintf("['%s'].includes(input.ind)", paste(ids_servico, collapse = "','")),
-          checkboxInput("ajuste", "Considerar que os municípios registram de formas diferentes (recomendado)", TRUE)
-        ),
-        actionButton("copiar", "Copiar link desta visão", icon = icon("link"), class = "btn-outline-primary btn-sm"),
+        uiOutput("opcao_funil"),
+        actionButton("copiar", "Copiar link desta visão", icon = icon("link"), class = "btn-outline-primary btn-sm mt-2"),
         uiOutput("nota_lateral")
       ),
       h4(textOutput("titulo"), class = "mb-1", style = "color:#0E5A7A"),
       uiOutput("subtitulo"),
+      uiOutput("chips"),
       uiOutput("alerta"),
       uiOutput("caixas"),
       layout_columns(
@@ -114,6 +164,10 @@ ui <- page_navbar(
         card(card_header("Valor por município"), full_screen = TRUE, div(id = "mapa", style = "height:440px")),
         card(card_header(textOutput("titulo_comp", inline = TRUE)), full_screen = TRUE, div(id = "funil", style = "height:440px"))
       ),
+      conditionalPanel(sprintf("['%s'].includes(input.ind)", paste(ids_serie, collapse = "','")),
+        card(card_header("Evolução no tempo"), div(id = "evolucao", style = "height:340px"),
+             tags$small(class = "text-muted", textOutput("nota_evolucao", inline = TRUE)))),
+      card(card_header("Recortes do indicador no território selecionado"), uiOutput("recortes_resumo")),
       card(
         card_header(class = "d-flex justify-content-between align-items-center",
                     "Tabela por município", downloadButton("baixar", "Baixar CSV", class = "btn-sm")),
@@ -135,11 +189,12 @@ ui <- page_navbar(
           "Validação técnica: Secretaria de Estado da Saúde da Paraíba (SES-PB).")),
       h5("Regras de leitura"),
       tags$ul(
-        tags$li("Um recorte só aparece quando há numerador e denominador para ele."),
+        tags$li("Um recorte (sexo, faixa etária, situação do domicílio) só aparece quando há numerador e denominador para ele."),
         tags$li("Valores de região, macrorregião e Paraíba são a soma dos numeradores dividida pela soma dos denominadores."),
         tags$li("Nenhum município é rotulado como bom ou ruim sem meta ou classificação oficial."),
         tags$li("Indicadores do Censo são contagem completa: o painel mostra posição, não margem de erro."),
-        tags$li("Nos indicadores da Atenção Primária, o gráfico de funil mostra quais municípios se afastam da Paraíba mais do que o acaso explicaria.")
+        tags$li("Nos indicadores da Atenção Primária, o gráfico de funil mostra quem se afasta da Paraíba mais do que o acaso explicaria; valores com menos de 20 eventos recebem o selo 'instável'."),
+        tags$li("Porte do município (população total, Censo 2022): até 5 mil, 5 a 10 mil, 10 a 20 mil, 20 a 50 mil, 50 mil ou mais.")
       ),
       p(tags$small("Código aberto: ", tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank",
                                             "github.com/matheusspricido/painel-pessoa-idosa-pb"),
@@ -148,147 +203,189 @@ ui <- page_navbar(
   )
 )
 
-# ---- Servidor ------------------------------------------------------------------
+# ---- Servidor ----------------------------------------------------------------------------
 server <- function(input, output, session) {
 
-  regiao_pendente <- reactiveVal(NULL)
+  regiao_pendente <- reactiveVal(NULL); recorte_pendente <- reactiveVal(NULL)
 
-  # Parâmetros do link compartilhável
   observeEvent(input$parametros_url, {
     q <- input$parametros_url
-    if (!is.null(q$ind) && q$ind %in% names(fichas)) updateSelectInput(session, "ind", selected = q$ind)
-    if (!is.null(q$muni) && q$muni %in% muni$municipio) updateSelectInput(session, "muni", selected = q$muni)
+    if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "ind", selected = q$ind)
+    if (!is.null(q$muni) && q$muni %in% muni$nome) updateSelectInput(session, "muni", selected = q$muni)
+    if (!is.null(q$recorte)) recorte_pendente(q$recorte)
+    if (!is.null(q$terr) && q$terr %in% unlist(escolhas_terr)) updateSelectInput(session, "vg_terr", selected = q$terr)
+    if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores")) nav_select("abas", q$aba)
     if (!is.null(q$regiao)) regiao_pendente(q$regiao)
     if (!is.null(q$macro) && q$macro %in% muni$macro) updateSelectInput(session, "macro", selected = q$macro)
     else if (!is.null(q$regiao)) updateSelectInput(session, "regiao", selected = q$regiao)
   }, once = TRUE)
 
   observeEvent(input$macro, {
-    regs <- if (input$macro == "Todas") muni else muni[muni$macro == input$macro, ]
-    regs <- unique(regs[order(regs$regiao_saude), "regiao_saude_nome"])
-    sel <- if (!is.null(regiao_pendente()) && regiao_pendente() %in% regs) regiao_pendente() else "Todas"
+    regs <- if (input$macro == "Todas") regioes else regioes[regioes$macro == input$macro, ]
+    sel <- if (!is.null(regiao_pendente()) && regiao_pendente() %in% regs$nome) regiao_pendente() else "Todas"
     regiao_pendente(NULL)
-    updateSelectInput(session, "regiao", choices = c("Todas", regs), selected = sel)
+    updateSelectInput(session, "regiao", choices = c("Todas", regs$nome), selected = sel)
   }, ignoreInit = TRUE)
 
+  ficha <- reactive(catalogo[[input$ind]])
+  u <- reactive(unid(input$ind))
+  eh_servico <- reactive(ficha()$tipo == "servico")
+  base_todos <- reactive(dados_ind(input$ind))
+  periodos_ind <- reactive(unique(base_todos()$periodo))
+  output$seletor_periodo <- renderUI({
+    ps <- periodos_ind(); if (length(ps) < 2) return(NULL)
+    selectInput("periodo", "Período", ps, selected = ps[1])
+  })
+  periodo <- reactive(if (!is.null(input$periodo) && input$periodo %in% periodos_ind()) input$periodo else periodos_ind()[1])
+  base <- reactive({ b <- base_todos(); b[b$periodo == periodo(), ] })
+
+  # Recorte: só os permitidos na ficha (regra 1)
+  output$seletor_recorte <- renderUI({
+    rec <- unlist(ficha()$recortes)
+    if (!length(rec) || !any(base()$recorte_tipo %in% rec))
+      return(tags$small(class = "text-muted d-block mb-2", "Sem recortes disponíveis para este indicador neste período."))
+    b <- base(); ops <- c("Total" = "total|total")
+    for (r in rec) {
+      vals <- unique(b$recorte_valor[b$recorte_tipo == r]); if (!length(vals)) next
+      ops <- c(ops, setNames(paste(r, vals, sep = "|"), paste0(rotulo_recorte[r], ": ", rv_label(vals))))
+    }
+    sel <- if (!is.null(recorte_pendente()) && recorte_pendente() %in% ops) recorte_pendente() else "total|total"
+    recorte_pendente(NULL)
+    selectInput("recorte", "Recorte", ops, selected = sel)
+  })
+  recorte <- reactive({
+    r <- if (is.null(input$recorte)) "total|total" else input$recorte
+    p <- strsplit(r, "|", fixed = TRUE)[[1]]
+    b <- base(); if (!any(b$recorte_tipo == p[1] & b$recorte_valor == p[2])) p <- c("total", "total")
+    list(tipo = p[1], valor = p[2], rotulo = if (p[1] == "total") "Total" else paste0(rotulo_recorte[p[1]], ": ", rv_label(p[2])))
+  })
+
   observe({
-    session$sendCustomMessage("url", list(ind = input$ind, macro = input$macro, regiao = input$regiao, muni = input$muni))
+    if (identical(input$abas, "visao"))
+      session$sendCustomMessage("url", list(aba = "visao", terr = input$vg_terr))
+    else
+      session$sendCustomMessage("url", list(aba = "indicadores", ind = input$ind, recorte = input$recorte, macro = input$macro,
+                                            regiao = input$regiao, muni = input$muni))
   })
   observeEvent(input$copiar, session$sendCustomMessage("copiar_link", list()))
+  observeEvent(input$copiar_vg, session$sendCustomMessage("copiar_link", list()))
   observeEvent(input$link_copiado, showNotification("Link copiado.", duration = 3))
-
   observeEvent(input$clique_municipio, {
     novo <- if (identical(input$muni, input$clique_municipio)) "Nenhum" else input$clique_municipio
     updateSelectInput(session, "muni", selected = novo)
   })
 
-  ficha <- reactive(fichas[[input$ind]])
-  u <- reactive(unid(input$ind))
-  eh_servico <- reactive(tipo(input$ind) == "servico")
+  # Linhas do recorte escolhido
+  sel <- reactive({ b <- base(); r <- recorte(); b[b$recorte_tipo == r$tipo & b$recorte_valor == r$valor, ] })
+  linha_nivel <- function(nivel, cod) { s <- sel(); s[s$nivel == nivel & s$cod == cod, ] }
+  pb <- reactive(linha_nivel("uf", "25"))
+  p0 <- reactive(pb()$numerador / pb()$denominador)
 
-  base <- reactive(ind[ind$indicador == input$ind, ])
+  porte_dest <- reactive(if (input$muni != "Nenhum") muni$porte[muni$nome == input$muni] else NA)
   no_recorte <- reactive({
     d <- muni
     if (input$macro != "Todas") d <- d[d$macro == input$macro, ]
     if (!is.null(input$regiao) && input$regiao != "Todas") d <- d[d$regiao_saude_nome == input$regiao, ]
-    d$cod7
+    if (isTRUE(input$mesmo_porte) && !is.na(porte_dest())) d <- d[d$porte == porte_dest(), ]
+    d$cod
   })
-  p0 <- reactive(sum(base()$numerador) / sum(base()$denominador))
+
+  output$opcao_funil <- renderUI(if (eh_servico())
+    checkboxInput("ajuste", "Considerar que os municípios registram de formas diferentes (recomendado)", TRUE))
   phi <- reactive({
     if (!eh_servico() || !isTRUE(input$ajuste)) return(1)
-    b <- base(); calc_phi(b$numerador, b$denominador, p0())
+    d <- dados(); d <- d[!is.na(d$valor) & d$denominador > 0, ]; calc_phi(d$numerador, d$denominador, p0())
   })
 
   dados <- reactive({
-    d <- base()
-    d$recorte <- d$cod7 %in% no_recorte()
+    s <- sel(); d <- s[s$nivel == "municipio", ]
+    d <- merge(d, muni[, c("cod", "nome", "macro", "regiao_saude", "regiao_saude_nome", "porte")], by = "cod")
+    d$recorte <- d$cod %in% no_recorte()
+    d
+  })
+  dados_cls <- reactive({
+    d <- dados()
     d$classe <- if (eh_servico()) classifica(d$numerador, d$denominador, p0(), phi()) else "Municípios"
+    d$alerta <- ifelse(input$ind == "aval_multidimensional" & recorte()$tipo == "total" & !is.na(d$valor) & d$valor < 1,
+                       "Registro abaixo de 1%: provável falha de envio do procedimento (sistema próprio)", "")
     d
   })
 
-  nome_recorte <- reactive({
-    if (!is.null(input$regiao) && input$regiao != "Todas") input$regiao
-    else if (input$macro != "Todas") paste("Macrorregião", input$macro) else "Paraíba"
+  territorio <- reactive({
+    if (!is.null(input$regiao) && input$regiao != "Todas") list(nivel = "regiao", cod = regioes$cod[regioes$nome == input$regiao], nome = input$regiao)
+    else if (input$macro != "Todas") list(nivel = "macro", cod = paste0("M", input$macro), nome = paste("Macrorregião", input$macro))
+    else list(nivel = "uf", cod = "25", nome = "Paraíba")
   })
 
   output$titulo <- renderText(ficha()$nome)
   output$subtitulo <- renderUI(tags$p(class = "subtitulo",
-    paste0("Competência: ", ficha()$competencia, " · Fonte: ", fonte_curta(input$ind), " · Situação: ", ficha()$situacao)))
+    paste0("Período: ", periodo(), " · Fonte: ", fonte_curta(input$ind), " · Situação: ", ficha()$situacao)))
+  output$chips <- renderUI(div(
+    span(class = "chip", paste("Recorte:", recorte()$rotulo)),
+    span(class = "chip", paste("Território:", territorio()$nome)),
+    if (input$muni != "Nenhum") span(class = "chip", paste("Destaque:", input$muni,
+                                                           if (isTRUE(input$mesmo_porte)) paste0("(porte ", porte_dest(), ")") else ""))))
   output$titulo_comp <- renderText(if (eh_servico()) "Comparação com a Paraíba (gráfico de funil)" else "Municípios por região de saúde")
 
   output$alerta <- renderUI({
-    d <- dados(); a <- d[d$recorte & d$alerta != "", ]
+    d <- dados_cls(); a <- d[d$recorte & d$alerta != "", ]
     if (!nrow(a)) return(NULL)
-    div(class = "alerta-qualidade",
-        strong("Atenção à qualidade do registro: "),
+    div(class = "alerta-qualidade", strong("Atenção à qualidade do registro: "),
         paste0(nrow(a), " município(s) com registro abaixo de 1%, provavelmente por falha de envio do procedimento ",
-               "(sistema próprio): ", paste(head(a$municipio[order(-a$denominador)], 6), collapse = ", "),
-               if (nrow(a) > 6) " e outros." else "."),
-        " Os valores desses municípios não indicam ausência de cuidado.")
+               "(sistema próprio): ", paste(head(a$nome[order(-a$denominador)], 6), collapse = ", "),
+               if (nrow(a) > 6) " e outros." else "."), " Os valores desses municípios não indicam ausência de cuidado.")
   })
 
-  output$nota_lateral <- renderUI({
-    tagList(
-      hr(),
-      tags$small(class = "text-muted d-block",
-        if (eh_servico()) "Fora dos limites do funil indica diferença maior do que o acaso explicaria, não qualidade do serviço."
-        else "Censo é contagem completa: não há margem de erro. A comparação mostra posição, não desempenho."),
-      div(class = "mt-2",
-          if (ficha()$situacao == "preliminar") tags$span(class = "badge text-bg-warning", "Dado preliminar")
-          else tags$span(class = "badge text-bg-success", "Dado definitivo"))
-    )
-  })
+  output$nota_lateral <- renderUI(tagList(hr(),
+    tags$small(class = "text-muted d-block",
+      if (eh_servico()) "Fora dos limites do funil indica diferença maior do que o acaso explicaria, não qualidade do serviço."
+      else "Censo é contagem completa: não há margem de erro. A comparação mostra posição, não desempenho."),
+    div(class = "mt-2", if (ficha()$situacao == "preliminar") tags$span(class = "badge text-bg-warning", "Dado preliminar")
+                        else tags$span(class = "badge text-bg-success", "Dado definitivo"))))
 
   output$caixas <- renderUI({
-    d <- dados(); r <- d[d$recorte, ]
-    v_rec <- sum(r$numerador) / sum(r$denominador) * 100
-    c1 <- caixa(nome_recorte(), fmt_v(v_rec, u()),
-                if (nome_recorte() != "Paraíba") paste("Paraíba:", fmt_v(p0() * 100, u())) else "valor do estado")
-    c2 <- caixa("Numerador / denominador", fmt_n(sum(r$numerador)),
-                paste("de", fmt_n(sum(r$denominador)), if (input$ind == "aval_multidimensional") "(soma dos municípios)" else ""))
-    c3 <- if (eh_servico()) {
-      caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
-    } else {
-      caixa("Faixa entre os municípios", paste(fmt_v(min(r$valor), u()), "a", fmt_v(max(r$valor), u())),
-            paste0(r$municipio[which.min(r$valor)], " – ", r$municipio[which.max(r$valor)]))
-    }
-    c4 <- if (input$ind == "aval_multidimensional") {
-      m <- muni[muni$cod7 %in% r$cod7, ]
-      caixa("Homens por 100 mulheres avaliadas", formatC(sum(m$aval_homens) / sum(m$aval_mulheres) * 100, format = "f", digits = 1, decimal.mark = ","),
-            paste0("na população 60+: ", formatC(sum(m$p60_homens) / sum(m$p60_mulheres) * 100, format = "f", digits = 1, decimal.mark = ",")))
-    } else caixa("Mediana dos municípios", fmt_v(median(r$valor), u()), paste(nrow(r), "municípios no recorte"))
+    t <- territorio(); lt <- linha_nivel(t$nivel, t$cod); d <- dados_cls(); r <- d[d$recorte & !is.na(d$valor), ]
+    nota <- if (nrow(lt) && lt$nota != "") paste0(" (", lt$nota, ")") else ""
+    c1 <- caixa(paste0(t$nome, if (recorte()$tipo != "total") paste0(" · ", recorte()$rotulo) else ""), fmt_v(lt$valor, u()),
+                if (t$nivel != "uf") paste("Paraíba:", fmt_v(pb()$valor, u())) else "valor do estado")
+    c2 <- caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
+    c3 <- if (eh_servico()) caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
+          else if (nrow(r)) caixa("Faixa entre os municípios", paste(fmt_v(min(r$valor), u()), "a", fmt_v(max(r$valor), u())),
+                                  paste0(r$nome[which.min(r$valor)], " – ", r$nome[which.max(r$valor)])) else caixa("Faixa", "—")
+    c4 <- if (input$muni != "Nenhum") {
+      dm <- d[d$nome == input$muni, ]; pares <- d[d$porte == porte_dest() & !is.na(d$valor), ]
+      caixa(paste(input$muni, "· mesmo porte"), fmt_v(dm$valor, u()),
+            paste0("mediana de ", nrow(pares), " municípios de ", porte_dest(), ": ", fmt_v(median(pares$valor), u())))
+    } else caixa("Mediana dos municípios", fmt_v(if (nrow(r)) median(r$valor) else NA, u()), paste(nrow(r), "municípios no recorte"))
     div(class = "caixas", c1, c2, c3, c4)
   })
 
   observe({
-    d <- dados(); dest <- input$muni
-    q <- quantile(d$valor, c(0.02, 0.98))
-    pacote <- list(id = "mapa", unidade = u(), fonte = fonte_curta(input$ind),
-      min = floor(q[[1]]), max = ceiling(q[[2]]),
+    d <- dados_cls(); dest <- input$muni; v <- d$valor[!is.na(d$valor)]
+    q <- if (length(v)) quantile(v, c(0.02, 0.98)) else c(0, 1)
+    pacote <- list(id = "mapa", unidade = u(), fonte = fonte_curta(input$ind), min = floor(q[[1]]), max = ceiling(q[[2]]),
       dados = lapply(seq_len(nrow(d)), function(i) list(
-        name = d$cod7[i], value = round(d$valor[i], 1), nome = d$municipio[i], reg = d$regiao_saude_nome[i],
-        num = fmt_n(d$numerador[i]), den = fmt_n(d$denominador[i]), alerta = d$alerta[i],
-        recorte = d$recorte[i], destaque = dest != "Nenhum" && d$municipio[i] == dest)))
+        name = d$cod[i], value = if (is.na(d$valor[i])) NULL else round(d$valor[i], 1), nome = d$nome[i], reg = d$regiao_saude_nome[i],
+        num = fmt_n(d$numerador[i]), den = fmt_n(d$denominador[i]),
+        alerta = paste(c(d$alerta[i], if (isTRUE(d$instavel[i])) "instável: poucos casos (menos de 20)", if (d$nota[i] != "") d$nota[i]), collapse = " · "),
+        qual = d$alerta[i] != "", recorte = d$recorte[i], destaque = dest != "Nenhum" && d$nome[i] == dest)))
     if (!isTRUE(session$userData$malha)) { pacote$malha <- malha; session$userData$malha <- TRUE }
     session$sendCustomMessage("mapa", pacote)
   })
 
   observe({
-    d <- dados(); dest <- input$muni; pp <- p0()
+    d <- dados_cls(); d <- d[!is.na(d$valor), ]; dest <- input$muni; pp <- p0()
     if (eh_servico()) {
       ph <- phi()
-      cls <- names(cores_classe)
-      classes <- lapply(cls, function(cl) {
+      classes <- lapply(names(cores_classe), function(cl) {
         s <- d[d$classe == cl, ]
         list(nome = cl, cor = cores_classe[[cl]], pontos = lapply(seq_len(nrow(s)), function(i) list(
-          x = s$denominador[i], y = round(s$valor[i], 1), nome = s$municipio[i],
-          recorte = s$recorte[i], destaque = dest != "Nenhum" && s$municipio[i] == dest)))
+          x = s$denominador[i], y = round(s$valor[i], 1), nome = s$nome[i],
+          recorte = s$recorte[i], destaque = dest != "Nenhum" && s$nome[i] == dest)))
       })
       ns <- unique(round(exp(seq(log(max(1, min(d$denominador) * 0.8)), log(max(d$denominador) * 1.05), length.out = 120))))
-      lim <- function(z, s) {
-        y <- pmax(0, pmin(100, (pp + s * z * sqrt(ph * pp * (1 - pp) / ns)) * 100))
-        lapply(seq_along(ns), function(i) c(ns[i], round(y[i], 2)))
-      }
+      lim <- function(z, s) { y <- pmax(0, pmin(100, (pp + s * z * sqrt(ph * pp * (1 - pp) / ns)) * 100))
+        lapply(seq_along(ns), function(i) c(ns[i], round(y[i], 2))) }
       session$sendCustomMessage("funil", list(
         id = "funil", p0 = round(pp * 100, 1), classes = classes, unidade = u(),
         xmin = max(1, 10^floor(log10(min(d$denominador)))), xmax = 10^ceiling(log10(max(d$denominador))),
@@ -296,57 +393,237 @@ server <- function(input, output, session) {
         lim95sup = lim(1.96, 1), lim95inf = lim(1.96, -1), lim998sup = lim(3.09, 1), lim998inf = lim(3.09, -1),
         nota = if (ph > 1) "Limites alargados: os municípios registram de formas muito diferentes" else "Limites do acaso"))
     } else {
-      d$ri <- match(d$regiao_saude, regioes_ord$regiao_saude) - 1
+      d$ri <- match(d$regiao_saude, regioes$regiao_saude) - 1
       d <- d[order(d$ri, d$valor), ]
       d$j <- ave(seq_len(nrow(d)), d$ri, FUN = function(k) if (length(k) == 1) 0 else (seq_along(k) - 1) / (length(k) - 1) * 0.6 - 0.3)
-      vr <- sapply(seq_len(nrow(regioes_ord)) - 1, function(i) { s <- d[d$ri == i, ]; sum(s$numerador) / sum(s$denominador) * if (u() == "%") 100 else 100 })
+      s <- sel()
+      vr <- sapply(regioes$cod, function(cc) { x <- s$valor[s$nivel == "regiao" & s$cod == cc]; if (length(x)) x else NA })
       session$sendCustomMessage("regioes", list(
-        id = "funil", p0 = round(pp * 100, 1), unidade = u(),
-        regioes = regioes_ord$regiao_saude_nome, rotulos = paste0(regioes_ord$regiao_saude, "ª"),
-        valor_regiao = round(vr, 1),
+        id = "funil", p0 = round(pb()$valor, 1), unidade = u(),
+        regioes = regioes$nome, rotulos = paste0(regioes$regiao_saude, "ª"), valor_regiao = round(unname(vr), 1),
         ynome = if (u() == "%") "%" else u(),
         ymax = if (u() == "%") min(100, ceiling(max(d$valor) / 10) * 10) else ceiling(max(d$valor) / 50) * 50,
-        pontos = lapply(seq_len(nrow(d)), function(i) list(
-          i = d$ri[i], j = round(d$j[i], 3), y = round(d$valor[i], 1), nome = d$municipio[i],
-          recorte = d$recorte[i], destaque = dest != "Nenhum" && d$municipio[i] == dest))))
+        pontos = lapply(seq_len(nrow(d)), function(i) list(i = d$ri[i], j = round(d$j[i], 3), y = round(d$valor[i], 1),
+          nome = d$nome[i], recorte = d$recorte[i], destaque = dest != "Nenhum" && d$nome[i] == dest))))
+    }
+  })
+
+
+  # ---- Evolução no tempo (séries disponíveis) -------------------------------------------
+  output$nota_evolucao <- renderText({
+    if (is.null(ficha()$serie)) return("")
+    switch(ficha()$serie,
+      mensal_pb = "Série mensal disponível só para a Paraíba nas fontes atuais. Pessoas únicas em cada mês: a soma dos meses não é o número de pessoas no ano.",
+      quadrimestral_pb = "Série do estado por quadrimestre. Para o território ou município selecionado, a última barra mostra o 1º quadrimestre de 2026.")
+  })
+  observe({
+    req(!is.null(ficha()$serie)); input$abas
+    if (ficha()$serie == "mensal_pb") {
+      sm <- read.csv("dados/series/aval_multidimensional.csv")
+      lab <- paste0(c("jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez")[as.integer(substr(sm$competencia, 6, 7))], "/", substr(sm$competencia, 3, 4))
+      session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha", x = lab,
+        series = list(list(nome = "Pessoas com avaliação no mês", dados = sm$pessoas_mes),
+                      list(nome = "Procedimentos registrados", dados = sm$procedimentos)),
+        marca = list(x = "fev/25", texto = "IVCF-20 no PEC (fev/2025)"), ynome = "Paraíba"))
+    } else {
+      cs <- read.csv("dados/series/c6_otimo_bom.csv")
+      t <- territorio(); cods <- if (t$nivel == "regiao") muni$cod[muni$regiao_saude == as.integer(sub("R", "", t$cod))] else
+        if (t$nivel == "macro") muni$cod[muni$macro == sub("M", "", t$cod)] else character(0)
+      if (input$muni != "Nenhum") { cods <- muni$cod[muni$nome == input$muni]; nm <- input$muni } else nm <- t$nome
+      x <- paste("Paraíba", cs$quadrimestre); vals <- cs[, c("otimo", "bom", "suficiente", "regular")]
+      if (length(cods)) { e <- extras[extras$cod7 %in% cods, ]
+        x <- c(x, paste(nm, "Q1/2026")); vals <- rbind(vals, c(sum(e$c6_otimo), sum(e$c6_bom), sum(e$c6_suficiente), sum(e$c6_regular))) }
+      pct <- round(vals / rowSums(vals) * 100, 1)
+      session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "empilhado", x = x,
+        series = list(list(nome = "Ótimo", dados = pct$otimo, cor = "#0E5A7A"), list(nome = "Bom", dados = pct$bom, cor = "#6FA3B8"),
+                      list(nome = "Suficiente", dados = pct$suficiente, cor = "#F2A541"), list(nome = "Regular", dados = pct$regular, cor = "#C8553D")),
+        ynome = "% das equipes"))
+    }
+  })
+
+  # Todos os recortes do indicador no território (e no município em destaque)
+  output$recortes_resumo <- renderUI({
+    rec <- unlist(ficha()$recortes)
+    if (!length(rec)) return(tags$p(class = "text-muted", "Este indicador não tem recortes disponíveis nas fontes atuais."))
+    b <- base(); t <- territorio()
+    cods <- list(list(nivel = t$nivel, cod = t$cod, nome = t$nome))
+    if (input$muni != "Nenhum") cods[[2]] <- list(nivel = "municipio", cod = muni$cod[muni$nome == input$muni], nome = input$muni)
+    linhas <- b[b$recorte_tipo %in% c("total", rec), ]
+    tab <- do.call(rbind, lapply(cods, function(cc) {
+      x <- linhas[linhas$nivel == cc$nivel & linhas$cod == cc$cod, ]
+      data.frame(Território = cc$nome, Recorte = rotulo_recorte[x$recorte_tipo], Categoria = rv_label(x$recorte_valor),
+                 Numerador = x$numerador, Denominador = x$denominador, Valor = round(x$valor, 1), check.names = FALSE)
+    }))
+    reactable(tab, compact = TRUE, striped = TRUE, pagination = FALSE, groupBy = "Território",
+              defaultExpanded = TRUE,
+              columns = list(Numerador = colDef(format = colFormat(separators = TRUE, locales = "pt-BR")),
+                             Denominador = colDef(format = colFormat(separators = TRUE, locales = "pt-BR")),
+                             Valor = colDef(name = if (u() == "%") "Valor (%)" else "Valor", format = colFormat(digits = 1, locales = "pt-BR"))))
+  })
+
+
+  # ===================== Visão geral do território =====================================
+  todos <- reactive({ x <- lapply(names(catalogo), dados_ind); names(x) <- names(catalogo); x })
+  vg <- reactive({
+    p <- strsplit(input$vg_terr, ":", fixed = TRUE)[[1]]
+    t <- terr[terr$nivel == p[1] & terr$cod == p[2], ][1, ]
+    list(nivel = p[1], cod = p[2], nome = t$nome, info = t)
+  })
+  pega <- function(id, nivel, cod, rt = "total", rv = "total", per = NULL) {
+    b <- todos()[[id]]; if (is.null(per)) per <- b$periodo[1]
+    b[b$periodo == per & b$nivel == nivel & b$cod == cod & b$recorte_tipo == rt & b$recorte_valor == rv, ]
+  }
+  barra_pos <- function(id, v) {
+    b <- todos()[[id]]; m <- b$valor[b$periodo == b$periodo[1] & b$nivel == "municipio" & b$recorte_tipo == "total" & !is.na(b$valor)]
+    pbv <- pega(id, "uf", "25")$valor; lo <- min(m); hi <- max(m); pos <- function(x) max(0, min(100, (x - lo) / (hi - lo) * 100))
+    tagList(div(class = "vg-pos", div(class = "trilho"), div(class = "pb", style = sprintf("left:%.1f%%", pos(pbv))),
+                if (!is.na(v)) div(class = "eu", style = sprintf("left:%.1f%%", pos(v)))),
+            div(class = "vg-pos-leg", span(fmt_v(lo, unid(id))), span(fmt_v(hi, unid(id)))))
+  }
+
+  output$vg_cabecalho <- renderUI({
+    t <- vg(); i <- t$info
+    p60 <- pega("pct_60", t$nivel, t$cod); hm <- pega("pct_60", t$nivel, t$cod, "sexo", "homens"); mu <- pega("pct_60", t$nivel, t$cod, "sexo", "mulheres")
+    hier <- switch(t$nivel,
+      municipio = paste0(i$regiao_saude_nome, " · Macrorregião ", i$macro, " · porte: ", i$porte),
+      regiao = paste0("Macrorregião ", i$macro, " · ", sum(muni$regiao_saude == i$regiao_saude), " municípios"),
+      macro = paste0(sum(muni$macro == i$macro), " municípios"),
+      uf = "223 municípios · 16 regiões de saúde · 3 macrorregiões")
+    div(class = "vg-cab",
+      tags$h3(t$nome), div(class = "sub", hier),
+      div(class = "sub mt-1", paste0("População total: ", fmt_n(i$pop_total), " · pessoas com 60 anos ou mais: ", fmt_n(p60$numerador),
+                                     " (", fmt_v(p60$valor), ") · ", formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
+                                     " homens idosos para cada 100 mulheres idosas")),
+      div(class = "sub mt-1", tags$small("Fontes: IBGE, Censo 2022; SIAPS. Dados do Censo definitivos; dados da Atenção Primária preliminares.")))
+  })
+
+  output$vg_corpo <- renderUI({
+    t <- vg(); i <- t$info
+    cartao <- function(id) {
+      f <- catalogo[[id]]; l <- pega(id, t$nivel, t$cod); u <- unid(id); if (!nrow(l)) return(NULL)
+      comp <- c(if (t$nivel != "uf") paste("PB", fmt_v(pega(id, "uf", "25")$valor, u)),
+                if (t$nivel == "municipio") paste("Região", fmt_v(pega(id, "regiao", sprintf("R%02d", i$regiao_saude))$valor, u)),
+                if (t$nivel == "regiao") paste("Macro", fmt_v(pega(id, "macro", paste0("M", i$macro))$valor, u)))
+      pares <- NULL
+      if (t$nivel == "municipio") {
+        b <- todos()[[id]]; cods <- muni$cod[muni$porte == i$porte]
+        vv <- b$valor[b$periodo == b$periodo[1] & b$nivel == "municipio" & b$recorte_tipo == "total" & b$cod %in% cods & !is.na(b$valor)]
+        pares <- paste0("Mediana de ", length(vv), " municípios de ", i$porte, ": ", fmt_v(median(vv), u))
+      }
+      sx <- NULL
+      if ("sexo" %in% unlist(f$recortes)) {
+        h <- pega(id, t$nivel, t$cod, "sexo", "homens"); m <- pega(id, t$nivel, t$cod, "sexo", "mulheres")
+        if (nrow(h) && nrow(m)) sx <- paste0(if (id == "unipessoal_60") "Responsável homem " else "Homens ", fmt_v(h$valor, u),
+                                             " · ", if (id == "unipessoal_60") "mulher " else "mulheres ", fmt_v(m$valor, u))
+      }
+      aviso <- c(if (isTRUE(l$instavel)) "instável: poucos casos (menos de 20)", if (l$nota != "") l$nota,
+                 if (id == "aval_multidimensional" && t$nivel == "municipio" && !is.na(l$valor) && l$valor < 1) "registro abaixo de 1%: provável falha de envio")
+      extra <- NULL
+      if (id == "aval_multidimensional") {
+        a0 <- pega(id, t$nivel, t$cod, per = "out/2024–set/2025")
+        if (nrow(a0)) extra <- div(class = "r", paste0("Janela anterior (out/24–set/25): ", fmt_v(a0$valor, u), " · ",
+          ifelse(l$numerador >= a0$numerador, "+", "−"), fmt_n(abs(l$numerador - a0$numerador)), " pessoas"))
+      }
+      if (id == "c6_otimo_bom") {
+        cods <- if (t$nivel == "municipio") t$cod else if (t$nivel == "regiao") muni$cod[muni$regiao_saude == i$regiao_saude] else
+                if (t$nivel == "macro") muni$cod[muni$macro == i$macro] else muni$cod
+        e <- extras[extras$cod7 %in% cods, ]; v4 <- c(sum(e$c6_otimo), sum(e$c6_bom), sum(e$c6_suficiente), sum(e$c6_regular))
+        cores4 <- c("#0E5A7A", "#6FA3B8", "#F2A541", "#C8553D"); nomes4 <- c("ótimo", "bom", "suficiente", "regular")
+        extra <- tagList(
+          div(style = "display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:4px",
+              lapply(1:4, function(k) if (v4[k] > 0) div(style = sprintf("width:%.1f%%;background:%s", v4[k] / sum(v4) * 100, cores4[k])))),
+          div(class = "c", paste(paste0(v4, " ", nomes4), collapse = " · ")))
+      }
+      div(class = "vg-card",
+        div(class = "t", f$nome_curto),
+        div(class = "v", fmt_v(l$valor, u)),
+        div(class = "c", paste0(fmt_n(l$numerador), " de ", fmt_n(l$denominador))),
+        if (length(comp)) div(class = "c", paste(comp, collapse = " · ")),
+        if (!is.null(pares)) div(class = "c", pares),
+        if (!is.null(sx)) div(class = "r", sx),
+        extra,
+        if (length(aviso)) div(class = "aviso", paste("⚠", paste(aviso, collapse = "; "))),
+        barra_pos(id, l$valor),
+        div(class = "c", paste0(if (f$tipo == "censo") "Censo 2022" else f$competencia, " · ", f$situacao)),
+        tags$a(href = "#", class = "no-print", onclick = sprintf("Shiny.setInputValue('ir_ind','%s',{priority:'event'});return false;", id),
+               "Ver o indicador completo →"))
+    }
+    blocos_ui <- lapply(blocos, function(bl) {
+      ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
+      tagList(div(class = "vg-bloco", bl), div(class = "vg-grade", lapply(ids, cartao)))
+    })
+
+    # Em números (contagens absolutas)
+    n <- function(id, rt = "total", rv = "total", campo = "numerador") pega(id, t$nivel, t$cod, rt, rv)[[campo]]
+    cods <- if (t$nivel == "municipio") t$cod else if (t$nivel == "regiao") muni$cod[muni$regiao_saude == i$regiao_saude] else
+            if (t$nivel == "macro") muni$cod[muni$macro == i$macro] else muni$cod
+    e <- extras[extras$cod7 %in% cods, ]
+    av_h <- n("aval_multidimensional", "sexo", "homens"); av_m <- n("aval_multidimensional", "sexo", "mulheres")
+    num <- list(
+      c(fmt_n(n("pct_60")), "pessoas com 60 anos ou mais"),
+      c(fmt_n(n("pct_80_idosos")), "pessoas com 80 anos ou mais"),
+      c(fmt_n(n("pct_rural_60")), "idosos na zona rural"),
+      c(fmt_n(n("analfabetismo_60")), "idosos não alfabetizados"),
+      c(fmt_n(n("analfabetismo_60", "faixa_etaria", "80+")), "idosos de 80+ não alfabetizados"),
+      c(fmt_n(n("unipessoal_60")), "idosos que moram sozinhos (domicílios)"),
+      c(fmt_n(n("pretos_pardos_60")), "idosos pretos e pardos"),
+      c(fmt_n(n("aval_multidimensional")), paste0("pessoas com avaliação multidimensional", if (t$nivel != "municipio") " (soma dos municípios)" else "")),
+      c(formatC(av_h / av_m * 100, format = "f", digits = 1, decimal.mark = ","), "homens avaliados para cada 100 mulheres avaliadas"),
+      c(fmt_n(n("c6_otimo_bom", campo = "denominador")), "equipes eSF/eAP avaliadas no C6"),
+      c(paste0(fmt_n(sum(e$c6_otimo)), " / ", fmt_n(sum(e$c6_bom)), " / ", fmt_n(sum(e$c6_suficiente)), " / ", fmt_n(sum(e$c6_regular))),
+        "equipes no C6: ótimo / bom / suficiente / regular"))
+    tagList(
+      div(class = "vg-bloco", "Em números"),
+      div(class = "vg-num", lapply(num, function(x) div(tags$b(x[1]), span(x[2])))),
+      blocos_ui)
+  })
+
+  output$rodape_vg <- renderUI(div(class = "rodape",
+    paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, ". "),
+    "Paraíba Amiga da Pessoa Idosa · idealização e desenvolvimento: Matheus Spricido · validação técnica SES-PB."))
+
+  observeEvent(input$ir_ind, {
+    t <- vg()
+    nav_select("abas", "indicadores")
+    updateSelectInput(session, "ind", selected = input$ir_ind)
+    if (t$nivel == "municipio") {
+      updateSelectInput(session, "muni", selected = t$nome); updateSelectInput(session, "macro", selected = "Todas")
+    } else if (t$nivel == "regiao") {
+      updateSelectInput(session, "muni", selected = "Nenhum")
+      if (identical(input$macro, t$info$macro)) updateSelectInput(session, "regiao", selected = t$nome)
+      else { regiao_pendente(t$nome); updateSelectInput(session, "macro", selected = t$info$macro) }
+    } else if (t$nivel == "macro") {
+      updateSelectInput(session, "muni", selected = "Nenhum"); updateSelectInput(session, "macro", selected = t$info$macro)
     }
   })
 
   tabela_df <- reactive({
-    d <- dados(); d <- d[d$recorte, ]; d <- d[order(-d$valor), ]
+    d <- dados_cls(); d <- d[d$recorte, ]; d <- d[order(-d$valor, na.last = TRUE), ]
     nm_v <- if (u() == "%") "Valor (%)" else paste0("Valor (", u(), ")")
-    out <- data.frame(`Município` = d$municipio, `Região de saúde` = d$regiao_saude_nome, Macro = d$macro,
+    out <- data.frame(`Município` = d$nome, `Região de saúde` = d$regiao_saude_nome, Macro = d$macro, Porte = d$porte,
                       Numerador = d$numerador, Denominador = d$denominador, check.names = FALSE)
     out[[nm_v]] <- round(d$valor, 1)
-    m <- muni[match(d$cod7, muni$cod7), ]
-    if (input$ind == "pretos_pardos_60") {
+    e <- extras[match(d$cod, extras$cod7), ]
+    if (input$ind == "pretos_pardos_60" && recorte()$tipo == "total")
       for (cor in c("branca", "preta", "parda", "amarela", "indigena"))
-        out[[paste0("% ", sub("indigena", "indígena", cor))]] <- round(m[[paste0("p60_", cor)]] / d$denominador * 100, 1)
-    }
-    if (input$ind == "aval_multidimensional") {
-      out[["Janela anterior (%)"]] <- round(m$aval_janela_anterior / d$denominador * 100, 1)
-      out$Mulheres <- m$aval_mulheres; out$Homens <- m$aval_homens
-      out[["Homens por 100 mulheres"]] <- round(ifelse(m$aval_mulheres > 0, m$aval_homens / m$aval_mulheres * 100, NA), 1)
-      out$Alerta <- ifelse(d$alerta != "", "⚠ provável falha de envio", "")
-    }
-    if (input$ind == "c6_otimo_bom") {
-      out$`Ótimo` <- m$c6_otimo; out$Bom <- m$c6_bom; out$Suficiente <- m$c6_suficiente; out$Regular <- m$c6_regular
-    }
+        out[[paste0("% ", sub("indigena", "indígena", cor))]] <- round(e[[paste0("p60_", cor)]] / d$denominador * 100, 1)
+    if (input$ind == "aval_multidimensional" && recorte()$tipo == "total")
+      out[["Janela anterior (%)"]] <- round(e$aval_janela_anterior / d$denominador * 100, 1)
+    if (input$ind == "c6_otimo_bom") { out$`Ótimo` <- e$c6_otimo; out$Bom <- e$c6_bom; out$Suficiente <- e$c6_suficiente; out$Regular <- e$c6_regular }
     if (eh_servico()) out$`Comparação com a PB` <- d$classe
+    obs <- trimws(paste(ifelse(d$alerta != "", "⚠ provável falha de envio", ""), ifelse(d$instavel, "instável (menos de 20 casos)", ""), d$nota))
+    if (any(obs != "")) out$`Observação` <- obs
     out
   })
 
   output$tabela <- renderReactable({
-    df <- tabela_df()
-    num <- colFormat(separators = TRUE, locales = "pt-BR")
-    dec <- colFormat(digits = 1, locales = "pt-BR")
-    cols <- list()
-    for (nm in names(df)) {
-      if (is.numeric(df[[nm]])) cols[[nm]] <- colDef(format = if (all(df[[nm]] == round(df[[nm]]), na.rm = TRUE) && !grepl("%|Valor|100", nm)) num else dec)
-    }
+    df <- tabela_df(); cols <- list()
+    for (nm in names(df)) if (is.numeric(df[[nm]]))
+      cols[[nm]] <- colDef(format = if (nm %in% c("Numerador", "Denominador", "Ótimo", "Bom", "Suficiente", "Regular"))
+                                      colFormat(separators = TRUE, locales = "pt-BR") else colFormat(digits = 1, locales = "pt-BR"))
     if ("Comparação com a PB" %in% names(df))
       cols$`Comparação com a PB` <- colDef(minWidth = 150, style = function(v) list(color = cores_classe[[v]], fontWeight = 600))
-    if ("Alerta" %in% names(df)) cols$Alerta <- colDef(minWidth = 170, style = list(color = "#B5562A"))
+    if ("Observação" %in% names(df)) cols$`Observação` <- colDef(minWidth = 190, style = list(color = "#B5562A"))
     reactable(df, searchable = TRUE, defaultPageSize = 10, compact = TRUE, striped = TRUE, columns = cols,
               rowStyle = function(i) if (input$muni != "Nenhum" && df$`Município`[i] == input$muni) list(background = "#FDF1DE", fontWeight = 600),
               language = reactableLang(searchPlaceholder = "Buscar município", pageInfo = "{rowStart}–{rowEnd} de {rows}",
@@ -354,31 +631,27 @@ server <- function(input, output, session) {
   })
 
   output$baixar <- downloadHandler(
-    filename = function() paste0(input$ind, "_pb.csv"),
-    content = function(f) write.csv2(tabela_df(), f, row.names = FALSE, fileEncoding = "UTF-8")
-  )
+    filename = function() paste0(input$ind, "_", gsub("\\|", "_", if (is.null(input$recorte)) "total" else input$recorte), "_pb.csv"),
+    content = function(f) write.csv2(tabela_df(), f, row.names = FALSE, fileEncoding = "UTF-8"))
 
   output$ficha <- renderUI({
     f <- ficha()
     item <- function(rot, txt) if (!is.null(txt)) tags$tr(tags$th(style = "width:22%;vertical-align:top", rot), tags$td(txt))
+    rec <- unlist(f$recortes)
     tags$table(class = "table table-sm",
-      item("Indicador", f$nome),
+      item("Indicador", f$nome), item("Bloco", f$bloco),
       item("Situação", paste0(f$situacao, " (fórmula v", f$versao_formula, ")")),
-      item("O que mede", f$o_que_mede),
-      item("Fórmula", f$formula),
-      item("Numerador", f$numerador),
-      item("Denominador", f$denominador),
-      item("Fonte do numerador", f$fonte_numerador),
-      item("Fonte do denominador", f$fonte_denominador),
+      item("O que mede", f$o_que_mede), item("Fórmula", f$formula),
+      item("Numerador", f$numerador), item("Denominador", f$denominador),
+      item("Fonte do numerador", f$fonte_numerador), item("Fonte do denominador", f$fonte_denominador),
       item("Competência", f$competencia),
-      item("Agregação", f$agregacao),
-      item("Comparação", f$comparacao),
+      item("Recortes disponíveis", if (length(rec)) paste(rotulo_recorte[rec], collapse = ", ") else "nenhum"),
+      item("Agregação", f$agregacao), item("Comparação", f$comparacao_texto),
       item("Cuidados", if (length(f$cuidados)) tags$ul(lapply(f$cuidados, tags$li))))
   })
 
   output$rodape <- renderUI(div(class = "rodape",
-    paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em,
-           " · competência deste indicador: ", ficha()$competencia, ". "),
+    paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, " · competência deste indicador: ", ficha()$competencia, ". "),
     "Paraíba Amiga da Pessoa Idosa · idealização e desenvolvimento: Matheus Spricido · produto técnico em desenvolvimento no PROFSAÚDE · validação técnica SES-PB. ",
     tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank", "Código e dados abertos")))
 }
