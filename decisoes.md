@@ -17,3 +17,14 @@
 | 02/12/2026 | Autoria explícita: "Idealização, levantamento de dados e desenvolvimento: Matheus Spricido" na tela de espera, cabeçalho, Sobre e rodapé | Decisão de Matheus antes de qualquer transferência institucional |
 | 02/12/2026 | Repositório fica na conta pessoal até a transferência para a ESP-PB | Transferência depende de permissão institucional |
 | 02/12/2026 | Versão 1.1: tela de carregamento, link compartilhável, clique no mapa, alerta de qualidade, comparação por região nos indicadores do Censo | Revisão crítica da v1 |
+| 02/12/2026 | Esteira v2: catálogo de fichas (`fichas/*.yml` com bloco, recortes, comparação) + base longa única (indicador × nível × território × recorte) + telas geradas do catálogo | Novo indicador sem código de tela; modelo do OOBr |
+| 02/12/2026 | Recortes do Censo: sexo, faixa etária e situação do domicílio (tabela 10089), só onde há numerador e denominador | Regra 1 |
+| 02/12/2026 | Faixas do analfabetismo: 60–64, 65–74, 75–79, 80+ (únicas possíveis na tabela 9542); demais: 60–69, 70–79, 80+ | Limite da fonte |
+| 02/12/2026 | Novo indicador: idosos que vivem na zona rural (22,3% na PB) | Recorte mais paraibano |
+| 02/12/2026 | Comparador "municípios do mesmo porte" (até 5 mil, 5–10, 10–20, 20–50, 50 mil ou mais) | Equivalente à "categoria" do OOBr |
+| 02/12/2026 | Denominador zero = "não se aplica" (nunca zero); serviço acima de 100% sinalizado como denominador desatualizado | Regras 3 e 6 |
+| 02/12/2026 | Selo "instável" para indicadores de serviço com menos de 20 eventos no município | Municípios pequenos |
+| 02/12/2026 | v1.3: aba "Visão geral" (Paraíba, macro, região ou município) com 11 números absolutos e 9 cartões de indicador; cada cartão compara com PB, região/macro e mediana dos municípios do mesmo porte, mostra homens × mulheres e a posição entre os 223 municípios; botão imprimir/PDF; link para o indicador completo | Equivalente à "Visão Geral" do OOBr |
+| 02/12/2026 | O painel abre na Visão geral da Paraíba | Fluxo recorte → visão geral → indicador |
+| 02/12/2026 | v1.4 – bloco da APS: dimensão "período" na base; avaliação multidimensional com duas janelas de 12 meses por município (out/24–set/25 e out/25–set/26) e série mensal só da Paraíba (jan/2024–set/2026); C6 com as 4 faixas de conceito por território e série estadual (Q2/2025, Q3/2025, Q1/2026) | Únicos recortes de tempo com numerador e denominador nas entradas atuais (regra 1) |
+| 02/12/2026 | C6 sem selo "instável": o conceito de cada equipe é resultado oficial, não estimativa | Evitar alerta em quase todos os municípios |
