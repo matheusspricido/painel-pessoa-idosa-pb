@@ -1,4 +1,10 @@
 id: pct_60
+bloco: Perfil demográfico
+ordem: 1
+nome_curto: "Pessoas com 60 anos ou mais (% da população)"
+recortes: [sexo, situacao]
+comparacao: posicao
+comparar_porte: true
 nome: Proporção de pessoas com 60 anos ou mais
 painel: 1
 tipo: censo
@@ -8,12 +14,12 @@ o_que_mede: Peso da população idosa na população total do município.
 formula: "numerador ÷ denominador × 100"
 numerador: População de 60 anos ou mais.
 denominador: População residente total.
-fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9514."
-fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9514."
+fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabelas 9514 e 10089 (recortes por sexo e situação do domicílio)."
+fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabelas 9514 e 10089 (recortes por sexo e situação do domicílio)."
 competencia: "2022 (data de referência do Censo: 31/07/2022)"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
-comparacao: >
+comparacao_texto: >
   Censo é contagem completa, não amostra: não há limites de confiança. Os municípios aparecem
   em relação à proporção da Paraíba, sem rótulo de bom ou ruim.
 cuidados:

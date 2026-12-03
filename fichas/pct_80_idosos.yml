@@ -1,4 +1,10 @@
 id: pct_80_idosos
+bloco: Perfil demográfico
+ordem: 2
+nome_curto: "Pessoas com 80 anos ou mais (% dos idosos)"
+recortes: [sexo, situacao]
+comparacao: posicao
+comparar_porte: true
 nome: Proporção de pessoas com 80 anos ou mais entre os idosos
 painel: 1
 tipo: censo
@@ -10,11 +16,11 @@ o_que_mede: >
 formula: "numerador ÷ denominador × 100"
 numerador: População de 80 anos ou mais.
 denominador: População de 60 anos ou mais.
-fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9514."
-fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9514."
+fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabelas 9514 e 10089 (recortes por sexo e situação do domicílio)."
+fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabelas 9514 e 10089 (recortes por sexo e situação do domicílio)."
 competencia: "2022"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
-comparacao: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
+comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - Em municípios pequenos o número de pessoas com 80 anos ou mais é baixo; diferenças pequenas mudam muito a proporção.

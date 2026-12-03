@@ -1,4 +1,10 @@
 id: analfabetismo_60
+bloco: Condições de vida
+ordem: 6
+nome_curto: "Idosos não alfabetizados"
+recortes: [sexo, faixa_etaria]
+comparacao: posicao
+comparar_porte: true
 nome: Proporção de pessoas idosas não alfabetizadas
 painel: 1
 tipo: censo
@@ -8,11 +14,11 @@ o_que_mede: Pessoas de 60 anos ou mais que não sabem ler e escrever um bilhete 
 formula: "numerador ÷ denominador × 100"
 numerador: Pessoas de 60 anos ou mais não alfabetizadas.
 denominador: Pessoas de 60 anos ou mais.
-fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9542 (idades 60 a 64 anos, uma a uma, e 65 anos ou mais)."
+fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9542 (faixas possíveis na tabela: 60–64, 65–74, 75–79 e 80 anos ou mais)."
 fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9542."
 competencia: "2022"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
-comparacao: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
+comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - Afeta a forma de comunicação do cuidado (orientações escritas, receitas, caderneta).

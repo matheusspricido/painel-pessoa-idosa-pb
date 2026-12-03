@@ -1,4 +1,10 @@
 id: indice_envelhecimento
+bloco: Perfil demográfico
+ordem: 3
+nome_curto: "Índice de envelhecimento"
+recortes: [sexo, situacao]
+comparacao: posicao
+comparar_porte: true
 nome: Índice de envelhecimento
 painel: 1
 tipo: censo
@@ -9,12 +15,12 @@ o_que_mede: Número de pessoas com 60 anos ou mais para cada 100 pessoas com men
 formula: "numerador ÷ denominador × 100"
 numerador: População de 60 anos ou mais.
 denominador: População de 0 a 14 anos.
-fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9514."
-fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9514."
+fonte_numerador: "IBGE, Censo Demográfico 2022, SIDRA tabelas 9514 e 10089 (recortes por sexo e situação do domicílio)."
+fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabelas 9514 e 10089 (recortes por sexo e situação do domicílio)."
 competencia: "2022"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
-comparacao: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
+comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - "Definição da RIPSA (60 anos ou mais). O IBGE também divulga a versão com 65 anos ou mais; a aba 1A da PLANILHA MÃE v10 usa 65+. Os dois números não são comparáveis entre si."
   - Não é uma proporção (pode passar de 100).

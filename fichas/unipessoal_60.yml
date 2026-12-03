@@ -1,4 +1,10 @@
 id: unipessoal_60
+bloco: Condições de vida
+ordem: 7
+nome_curto: "Idosos que moram sozinhos (domicílios)"
+recortes: [sexo]
+comparacao: posicao
+comparar_porte: true
 nome: Domicílios unipessoais entre os domicílios chefiados por pessoa idosa
 painel: 1
 tipo: censo
@@ -15,6 +21,6 @@ fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9879."
 competencia: "2022"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
-comparacao: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
+comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - Unidade é o domicílio, não a pessoa. Não inclui idosos que moram sós em domicílios coletivos (ILPI).

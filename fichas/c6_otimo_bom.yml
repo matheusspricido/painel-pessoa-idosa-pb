@@ -1,4 +1,13 @@
 id: c6_otimo_bom
+bloco: Cuidado na Atenção Primária
+ordem: 9
+nome_curto: "Equipes Ótimo ou Bom no C6"
+recortes: []
+comparacao: funil
+comparar_porte: true
+periodos: ["Q1/2026"]
+serie: quadrimestral_pb
+selo_instavel: false
 nome: "Equipes com conceito Ótimo ou Bom no indicador C6 – Cuidado da Pessoa Idosa"
 painel: 1
 tipo: servico
@@ -17,9 +26,9 @@ fonte_denominador: "Mesma fonte."
 competencia: "1º quadrimestre de 2026"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma das equipes Ótimo + Bom ÷ soma das equipes avaliadas."
-comparacao: >
+comparacao_texto: >
   Os conceitos Ótimo, Bom, Suficiente e Regular são a classificação oficial do Ministério da Saúde.
   O gráfico compara a proporção do município com a da Paraíba (limites de 95% e 99,8%).
 cuidados:
   - "O C6 mede acompanhamento básico (consulta, peso e altura, visitas do ACS, vacina de influenza), não funcionalidade; o IVCF-20 não entra no cálculo."
-  - A unidade é a equipe; municípios com 1 ou 2 equipes só podem ter 0%, 50% ou 100%.
+  - "A unidade é a equipe; municípios com 1 ou 2 equipes só podem ter 0%, 50% ou 100% (por isso não recebem o selo de instável: o conceito de cada equipe é um resultado oficial, não uma estimativa)."

@@ -1,4 +1,10 @@
 id: pretos_pardos_60
+bloco: Perfil demográfico
+ordem: 5
+nome_curto: "Idosos pretos e pardos"
+recortes: [sexo, faixa_etaria]
+comparacao: posicao
+comparar_porte: true
 nome: Proporção de pessoas pretas e pardas entre os idosos
 painel: 1
 tipo: censo
@@ -13,7 +19,7 @@ fonte_denominador: "IBGE, Censo Demográfico 2022, SIDRA tabela 9606."
 competencia: "2022"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
-comparacao: "Contagem completa; serve de referência para avaliar equidade nos registros de cuidado."
+comparacao_texto: "Contagem completa; serve de referência para avaliar equidade nos registros de cuidado."
 cuidados:
   - A tabela por município mostra também branca, amarela e indígena.
   - Os sistemas da APS (SIAPS, C6) ainda não estão abertos por cor ou raça neste painel; o cruzamento só entra quando houver numerador e denominador.
