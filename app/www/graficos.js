@@ -14,7 +14,11 @@
     }
     return graficos[id];
   }
-  window.addEventListener('resize', () => Object.values(graficos).forEach(g => g.resize()));
+  const redimensiona = () => Object.values(graficos).forEach(g => g.resize());
+  window.addEventListener('resize', redimensiona);
+  // gráficos criados em aba escondida têm tamanho zero: redimensiona ao trocar de aba
+  $(document).on('shown.bs.tab', () => setTimeout(redimensiona, 50));
+  $(document).one('shiny:idle', () => setTimeout(tiraSplash, 300));
   const fmt = (v, u) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (u === '%' ? '%' : '');
   const fmtN = v => v.toLocaleString('pt-BR');
   let mapaRegistrado = false;
@@ -52,7 +56,7 @@
     const g = grafico(m.id); if (!g) return;
     g.setOption({
       tooltip: { trigger: 'item', formatter: p => p.data ?
-        `<b>${p.data.nome}</b><br>${p.data.reg}<br>${fmt(p.data.value, m.unidade)} (${p.data.num} de ${p.data.den})` +
+        `<b>${p.data.nome}</b><br>${p.data.reg}<br>${(p.data.value === null || p.data.value === undefined) ? 'não se aplica' : fmt(p.data.value, m.unidade)} (${p.data.num} de ${p.data.den})` +
         (p.data.alerta ? `<br><span style="color:#B5562A">⚠ ${p.data.alerta}</span>` : '') +
         '<br><small>Clique para selecionar</small>' : '' },
       visualMap: { min: m.min, max: m.max, orient: 'horizontal', left: 'center', bottom: 4, itemWidth: 12, itemHeight: 160,
@@ -63,8 +67,9 @@
         emphasis: { label: { show: false }, itemStyle: { areaColor: '#F2A541' } },
         itemStyle: { borderColor: '#fff', borderWidth: 0.4 },
         data: m.dados.map(d => Object.assign({}, d, {
-          itemStyle: { opacity: d.recorte ? 1 : 0.25, borderColor: d.destaque ? '#1F2A30' : (d.alerta ? '#B5562A' : '#fff'),
-                       borderWidth: d.destaque ? 2.5 : (d.alerta ? 1.2 : 0.4) }
+          itemStyle: { areaColor: (d.value === null || d.value === undefined) ? '#D9D9D9' : undefined,
+                       opacity: d.recorte ? 1 : 0.25, borderColor: d.destaque ? '#1F2A30' : (d.qual ? '#B5562A' : '#fff'),
+                       borderWidth: d.destaque ? 2.5 : (d.qual ? 1.2 : 0.4) }
         })) }],
       graphic: [{ type: 'text', right: 6, top: 4, style: { text: 'Fonte: ' + m.fonte, fontSize: 10, fill: '#888' } }]
     }, true);
@@ -109,8 +114,8 @@
         `<b>${p.data.nome}</b><br>${p.data.reg}<br>${fmt(p.data.value[1], m.unidade)}<br><small>Clique para selecionar</small>` :
         `<b>${p.data.nome_reg}</b><br>valor da região: ${fmt(p.data.value[1], m.unidade)}` },
       grid: { left: 50, right: 16, top: 28, bottom: 70 },
-      xAxis: { type: 'value', min: -0.6, max: m.regioes.length - 0.4, interval: 1,
-        axisLabel: { formatter: v => (Number.isInteger(v) && m.rotulos[v]) ? m.rotulos[v] : '', fontSize: 10, rotate: 0, hideOverlap: false },
+      xAxis: { type: 'value', min: -1, max: m.regioes.length, interval: 1,
+        axisLabel: { formatter: v => (m.rotulos[Math.round(v)] && Math.abs(v - Math.round(v)) < 0.01) ? m.rotulos[Math.round(v)] : '', fontSize: 10, rotate: 0, hideOverlap: false },
         splitLine: { show: false }, name: 'Região de saúde', nameLocation: 'middle', nameGap: 30 },
       yAxis: { type: 'value', min: 0, max: m.ymax, name: m.ynome, nameLocation: 'middle', nameGap: 36 },
       legend: { bottom: 0, itemWidth: 12, textStyle: { fontSize: 11 }, data: ['Municípios', 'Valor da região'] },
@@ -123,3 +128,30 @@
     }, true);
   });
 })();
+
+// Evolução no tempo: linha (série mensal) ou barras empilhadas (distribuição por período)
+function desenhaEvolucao(m, tentativa) {
+  const el = document.getElementById(m.id);
+  // o cartão é criado pelo servidor e pode chegar depois da mensagem: tenta de novo por até 5 s
+  if (!el || el.clientWidth === 0) { if ((tentativa || 0) < 25) setTimeout(() => desenhaEvolucao(m, (tentativa || 0) + 1), 200); return; }
+  let g = echarts.getInstanceByDom(el) || echarts.init(el);
+  const fmtN = v => (v == null ? '' : v.toLocaleString('pt-BR'));
+  const series = m.series.map((s, k) => m.tipo === 'linha'
+    ? { type: 'line', name: s.nome, data: s.dados, smooth: false, symbolSize: 4,
+        lineStyle: { width: k === 0 ? 2.5 : 1.5, type: k === 0 ? 'solid' : 'dashed' },
+        itemStyle: { color: k === 0 ? '#0E5A7A' : '#C8553D' },
+        markLine: (k === 0 && m.marca) ? { silent: true, symbol: 'none', lineStyle: { color: '#F2A541', width: 2 },
+          label: { formatter: m.marca.texto, position: 'insideEndTop', color: '#55626A' }, data: [{ xAxis: m.marca.x }] } : undefined }
+    : { type: 'bar', name: s.nome, stack: 'total', data: s.dados, itemStyle: { color: s.cor }, barMaxWidth: 46,
+        label: { show: true, formatter: p => p.value >= 6 ? p.value.toLocaleString('pt-BR') + '%' : '', color: '#fff', fontSize: 10 } });
+  g.setOption({
+    tooltip: { trigger: 'axis', valueFormatter: v => m.tipo === 'linha' ? fmtN(v) : (v == null ? '' : v.toLocaleString('pt-BR') + '%') },
+    legend: { bottom: 0, textStyle: { fontSize: 11 } },
+    grid: { left: 60, right: 20, top: 24, bottom: 60 },
+    xAxis: { type: 'category', data: m.x, axisLabel: { fontSize: 10, interval: m.tipo === 'linha' ? 2 : 0 } },
+    yAxis: { type: 'value', name: m.ynome, max: m.tipo === 'linha' ? null : 100, axisLabel: { formatter: v => fmtN(v) } },
+    series: series
+  }, true);
+  setTimeout(() => g.resize(), 50);
+}
+Shiny.addCustomMessageHandler('evolucao', function (m) { desenhaEvolucao(m, 0); });
