@@ -1,77 +1,80 @@
-# Extração do Censo Demográfico 2022 (IBGE/SIDRA) para os 223 municípios da PB
-# Saída: data-raw/referencia/censo2022_pb_municipios.csv (uma linha por município)
+# Extração do Censo Demográfico 2022 (IBGE/SIDRA) para os 223 municípios da PB, com recortes
+# Saídas (data-raw/referencia/):
+#   censo_pop.csv   – população por município × sexo × situação do domicílio × grupo de idade (tabela 10089)
+#   censo_alf.csv   – pessoas 60+ e não alfabetizadas por município × sexo × faixa (tabela 9542)
+#   censo_cor.csv   – pessoas 60+ por município × sexo × faixa × cor ou raça (tabela 9606)
+#   censo_dom.csv   – domicílios com responsável 60+, total e unipessoais, por sexo do responsável (tabela 9879)
 # Cada consulta é guardada em data-raw/brutos/ com a data, para auditoria.
 suppressMessages({library(jsonlite); library(dplyr); library(tidyr)})
 
-api <- "https://apisidra.ibge.gov.br/values"
-terr <- "/n6/in%20n3%2025"            # municípios da UF 25 (Paraíba)
+api  <- "https://apisidra.ibge.gov.br/values"
+terr <- "/n6/in%20n3%2025"
 dir.create("data-raw/brutos", showWarnings = FALSE, recursive = TRUE)
 
-sidra <- function(nome, caminho) {
-  url <- paste0(api, "/t/", caminho$t, terr, caminho$resto)
-  x <- fromJSON(url)
-  arq <- sprintf("data-raw/brutos/sidra_%s_%s.json", nome, format(Sys.Date(), "%Y%m%d"))
-  writeLines(toJSON(x, auto_unbox = TRUE), arq)
-  hdr <- x[1, ]; x <- x[-1, ]
-  names(x) <- as.character(hdr)
-  x$valor <- suppressWarnings(as.numeric(x$Valor))   # "-" (zero) e "X" (sigilo) viram NA
-  x$valor[x$Valor == "-"] <- 0
-  stopifnot(!any(x$Valor %in% c("X", "..", "...")))  # sigilo ou indisponível: parar e decidir
+sidra <- function(nome, t, resto) {
+  x <- fromJSON(paste0(api, "/t/", t, terr, resto))
+  writeLines(toJSON(x, auto_unbox = TRUE), sprintf("data-raw/brutos/sidra_%s_%s.json", nome, format(Sys.Date(), "%Y%m%d")))
+  hdr <- x[1, ]; x <- x[-1, ]; names(x) <- as.character(hdr)
+  stopifnot(!any(x$Valor %in% c("X", "..", "...")))        # sigilo/indisponível: parar e decidir
+  x$valor <- suppressWarnings(as.numeric(x$Valor)); x$valor[x$Valor == "-"] <- 0
+  stopifnot(!anyNA(x$valor))
   x
 }
+sexo_cod <- function(s) recode(s, "Total" = "total", "Homens" = "homens", "Mulheres" = "mulheres")
 
-# 1) População por idade (tabela 9514) -------------------------------------------
-idade_cod <- c(total = "100362", a0_4 = "93070", a5_9 = "93084", a10_14 = "93085",
-               a60_64 = "93095", a65_69 = "93096", a70_74 = "93097", a75_79 = "93098",
-               a80_84 = "49108", a85_89 = "49109", a90_94 = "60040", a95_99 = "60041", a100 = "6653")
-pop <- sidra("9514_idade", list(t = 9514, resto = paste0("/v/93/p/2022/c2/all/c286/113635/c287/",
-                                                          paste(idade_cod, collapse = ","))))
-pop <- pop |>
-  transmute(cod7 = `Município (Código)`, sexo = Sexo,
-            faixa = names(idade_cod)[match(`Idade (Código)`, idade_cod)], valor) |>
-  pivot_wider(names_from = c(faixa), values_from = valor) |>
-  mutate(p0_14 = a0_4 + a5_9 + a10_14,
-         p60 = a60_64 + a65_69 + a70_74 + a75_79 + a80_84 + a85_89 + a90_94 + a95_99 + a100,
-         p65 = p60 - a60_64,
-         p80 = a80_84 + a85_89 + a90_94 + a95_99 + a100)
-pop_tot <- pop |> filter(sexo == "Total") |> select(cod7, pop_total = total, p0_14, p60, p65, p80)
-pop_sx  <- pop |> filter(sexo != "Total") |> select(cod7, sexo, p60) |>
-  pivot_wider(names_from = sexo, values_from = p60) |> rename(p60_homens = Homens, p60_mulheres = Mulheres)
+# 1) População por sexo × situação × idade (10089) -------------------------------
+grupos <- c("1140" = "0-4", "1141" = "5-9", "1142" = "10-14", "1152" = "60-64", "1153" = "65-69", "1154" = "70-74",
+            "1155" = "75-79", "6802" = "80-84", "6803" = "85-89", "92963" = "90-94", "92964" = "95-99", "92965" = "100+",
+            "95253" = "total")
+pop <- sidra("10089_pop_situacao", 10089, paste0("/v/93/p/2022/c2/all/c58/", paste(names(grupos), collapse = ","),
+                                                 "/c2661/32776/c1/all"))
+pop <- pop |> transmute(cod7 = `Município (Código)`, sexo = sexo_cod(Sexo),
+                        situacao = recode(`Situação do domicílio`, "Total" = "total", "Urbana" = "urbana", "Rural" = "rural"),
+                        grupo = grupos[`Grupo de idade (Código)`], valor)
+stopifnot(nrow(pop) == 223 * 3 * 3 * length(grupos))
+write.csv(pop, "data-raw/referencia/censo_pop.csv", row.names = FALSE)
 
-# 2) Alfabetização 60+ (tabela 9542) ---------------------------------------------
-alf <- sidra("9542_alfabetizacao", list(t = 9542, resto =
-  "/v/950/p/2022/c59/93024,1024/c2/6794/c86/95251/c287/6613,6614,6615,6616,6617,3000"))
-alf <- alf |>
-  mutate(cod7 = `Município (Código)`, tipo = ifelse(`Alfabetização (Código)` == "93024", "p60_15mais", "p60_nao_alfab")) |>
-  group_by(cod7, tipo) |> summarise(valor = sum(valor), .groups = "drop") |>
-  pivot_wider(names_from = tipo, values_from = valor)
+# 2) Alfabetização 60+ (9542): idades 60–64 uma a uma, 65+, 75+, 80+ ------------------
+alf <- sidra("9542_alfabetizacao", 9542,
+             "/v/950/p/2022/c59/93024,1024/c2/all/c86/95251/c287/6613,6614,6615,6616,6617,3000,9486,113623")
+alf <- alf |> transmute(cod7 = `Município (Código)`, sexo = sexo_cod(Sexo),
+                        tipo = ifelse(`Alfabetização (Código)` == "93024", "pessoas", "nao_alfab"),
+                        idade = `Idade (Código)`, valor) |>
+  pivot_wider(names_from = idade, values_from = valor) |>
+  transmute(cod7, sexo, tipo,
+            `60-64` = `6613` + `6614` + `6615` + `6616` + `6617`,
+            `65-74` = `3000` - `9486`, `75-79` = `9486` - `113623`, `80+` = `113623`) |>
+  pivot_longer(c(`60-64`, `65-74`, `75-79`, `80+`), names_to = "faixa", values_to = "valor")
+stopifnot(all(alf$valor >= 0))
+write.csv(alf, "data-raw/referencia/censo_alf.csv", row.names = FALSE)
 
-# 3) Cor ou raça 60+ (tabela 9606) -----------------------------------------------
-idade60 <- idade_cod[c("a60_64","a65_69","a70_74","a75_79","a80_84","a85_89","a90_94","a95_99","a100")]
-cor <- sidra("9606_cor_raca", list(t = 9606, resto = paste0("/v/93/p/2022/c86/all/c2/6794/c287/",
-                                                             paste(idade60, collapse = ","))))
-cor <- cor |>
-  mutate(cod7 = `Município (Código)`, cor = paste0("p60_", tolower(iconv(`Cor ou raça`, to = "ASCII//TRANSLIT")))) |>
-  group_by(cod7, cor) |> summarise(valor = sum(valor), .groups = "drop") |>
-  pivot_wider(names_from = cor, values_from = valor)
+# 3) Cor ou raça 60+ (9606) ---------------------------------------------------------
+idade_9606 <- c("93095" = "60-64", "93096" = "65-69", "93097" = "70-74", "93098" = "75-79", "49108" = "80-84",
+                "49109" = "85-89", "60040" = "90-94", "60041" = "95-99", "6653" = "100+")
+cor <- sidra("9606_cor_raca", 9606, paste0("/v/93/p/2022/c86/all/c2/all/c287/", paste(names(idade_9606), collapse = ",")))
+cor <- cor |> transmute(cod7 = `Município (Código)`, sexo = sexo_cod(Sexo),
+                        cor = tolower(iconv(`Cor ou raça`, to = "ASCII//TRANSLIT")),
+                        grupo = idade_9606[`Idade (Código)`], valor)
+write.csv(cor, "data-raw/referencia/censo_cor.csv", row.names = FALSE)
 
-# 4) Domicílios com responsável 60+ (tabela 9879) ---------------------------------
-dom <- sidra("9879_domicilios", list(t = 9879, resto =
-  "/v/800/p/2022/c460/45902,12076/c68/9902/c11561/100679/c12237/104570/c11562/72598"))
-dom <- dom |>
-  transmute(cod7 = `Município (Código)`,
-            tipo = ifelse(`Espécie de unidade doméstica (Código)` == "45902", "dom_resp60", "dom_resp60_unipessoal"), valor) |>
-  pivot_wider(names_from = tipo, values_from = valor)
+# 4) Domicílios com responsável 60+ (9879), por sexo do responsável --------------------
+dom <- sidra("9879_domicilios", 9879,
+             "/v/800/p/2022/c460/45902,12076/c68/9902/c11561/all/c12237/104570/c11562/72598")
+dom <- dom |> transmute(cod7 = `Município (Código)`,
+                        sexo = recode(`Sexo da pessoa responsável pelo domicílio`, "Total" = "total", "Homens" = "homens", "Mulheres" = "mulheres"),
+                        tipo = ifelse(`Espécie de unidade doméstica (Código)` == "45902", "dom_resp60", "dom_resp60_unipessoal"), valor)
+write.csv(dom, "data-raw/referencia/censo_dom.csv", row.names = FALSE)
 
-# Junta e confere ------------------------------------------------------------------
-censo <- pop_tot |> left_join(pop_sx, by = "cod7") |> left_join(alf, by = "cod7") |>
-  left_join(cor, by = "cod7") |> left_join(dom, by = "cod7")
-
-stopifnot(nrow(censo) == 223, !anyDuplicated(censo$cod7), !anyNA(censo))
-stopifnot(sum(censo$p60) == 615328)                                   # total 60+ da v10
-stopifnot(all(censo$p60_homens + censo$p60_mulheres == censo$p60))
-stopifnot(all(censo$p60_15mais == censo$p60))                         # 60+ da tabela de alfabetização = 60+ da 9514
-stopifnot(all(censo$p60_total == censo$p60))                          # idem, tabela de cor ou raça
-
-write.csv(censo, "data-raw/referencia/censo2022_pb_municipios.csv", row.names = FALSE, fileEncoding = "UTF-8")
-cat("Censo 2022 PB: ", nrow(censo), "municípios; pop", sum(censo$pop_total), "; 60+", sum(censo$p60), "\n")
+# Conferências cruzadas ---------------------------------------------------------------
+p60 <- pop |> filter(sexo == "total", situacao == "total", !grupo %in% c("0-4", "5-9", "10-14", "total")) |> summarise(v = sum(valor))
+stopifnot(p60$v == 615328)                                                            # total 60+ (v10 e tabela 9514)
+stopifnot(sum(alf$valor[alf$sexo == "total" & alf$tipo == "pessoas"]) == 615328)
+stopifnot(sum(cor$valor[cor$sexo == "total" & cor$cor == "total"]) == 615328)
+chk <- pop |> filter(grupo == "total") |> pivot_wider(names_from = situacao, values_from = valor)
+stopifnot(all(chk$urbana + chk$rural == chk$total))                                  # urbana + rural = total
+chk <- pop |> filter(situacao == "total") |> pivot_wider(names_from = sexo, values_from = valor)
+stopifnot(all(chk$homens + chk$mulheres == chk$total))                               # homens + mulheres = total
+chk <- dom |> pivot_wider(names_from = sexo, values_from = valor)
+stopifnot(all(chk$homens + chk$mulheres == chk$total))
+stopifnot(sum(dom$valor[dom$sexo == "total" & dom$tipo == "dom_resp60"]) == 373407)
+cat("Censo 2022 PB com recortes: OK\n")
