@@ -160,3 +160,55 @@ function desenhaEvolucao(m, tentativa) {
   setTimeout(() => g.resize(), 50);
 }
 Shiny.addCustomMessageHandler('evolucao', function (m) { desenhaEvolucao(m, 0); });
+
+// Projeção do IBGE: % de idosos e índice de envelhecimento, Paraíba × Nordeste × Brasil
+let PROJ = null;
+function desenhaProjecao(tentativa) {
+  const m = PROJ; if (!m) return;
+  const e1 = document.getElementById('proj_pct'), e2 = document.getElementById('proj_ie');
+  if (!e1 || !e2 || e1.clientWidth === 0) {           // aba escondida: desenha quando ela aparecer
+    if ((tentativa || 0) < 25) setTimeout(() => desenhaProjecao((tentativa || 0) + 1), 200); return;
+  }
+  const anos = m.anos.map(String), iH = m.anos.indexOf(m.hoje), iV = m.anos.indexOf(m.virada), iV18 = m.anos.indexOf(m.virada18);
+  const f1 = v => v == null ? '' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const base = (nomeY, fmtY) => ({
+    tooltip: { trigger: 'axis', valueFormatter: v => f1(v) + fmtY },
+    legend: { bottom: 0, textStyle: { fontSize: 11 } },
+    grid: { left: 52, right: 24, top: 28, bottom: e1.clientWidth < 500 ? 84 : 58 },
+    xAxis: { type: 'category', data: anos, boundaryGap: false, axisLabel: { interval: 9, fontSize: 11 } },
+    yAxis: { type: 'value', name: nomeY, nameTextStyle: { align: 'left' }, axisLabel: { formatter: v => v.toLocaleString('pt-BR') + fmtY } }
+  });
+  const linha = (nome, dados, cor, larg, tipo, extra) => Object.assign(
+    { type: 'line', name: nome, data: dados, showSymbol: false, lineStyle: { width: larg, type: tipo || 'solid', color: cor }, itemStyle: { color: cor } },
+    extra || {});
+  const hoje = { silent: true, symbol: 'none', lineStyle: { color: '#F2A541', width: 2 },
+                 label: { formatter: 'hoje (' + m.hoje + ')', position: 'insideEndTop', color: '#55626A' }, data: [{ xAxis: iH }] };
+  const g1 = echarts.getInstanceByDom(e1) || echarts.init(e1);
+  g1.setOption(Object.assign(base('%', '%'), { series: [
+    linha('Paraíba', m.pct.pb, '#0E5A7A', 3, 'solid', { markLine: hoje, areaStyle: { color: 'rgba(14,90,122,0.08)' } }),
+    linha('Nordeste', m.pct.ne, '#C8553D', 1.5, 'dashed'),
+    linha('Brasil', m.pct.br, '#7A868C', 1.5, 'dotted')
+  ] }), true);
+  const g2 = echarts.getInstanceByDom(e2) || echarts.init(e2);
+  g2.setOption(Object.assign(base('índice', ''), { series: [
+    linha('Paraíba', m.ie.pb, '#0E5A7A', 3, 'solid', {
+      markLine: { silent: true, symbol: 'none', data: [
+        { yAxis: 100, lineStyle: { color: '#1F2A30', width: 1.5 }, label: { formatter: 'acima de 100: mais idosos que crianças', position: 'insideStartTop', color: '#1F2A30', fontSize: 11 } },
+        { xAxis: iH, lineStyle: { color: '#F2A541', width: 2 }, label: { formatter: 'hoje', position: 'insideEndTop', color: '#55626A' } }] },
+      markPoint: { symbol: 'circle', symbolSize: 12, itemStyle: { color: '#F2A541', borderColor: '#0E5A7A', borderWidth: 2 },
+        label: { show: true, position: 'top', distance: 42, formatter: 'Virada: ' + m.virada, color: '#0E5A7A', fontWeight: 'bold', fontSize: 14,
+          backgroundColor: '#fff', padding: [2, 6], borderRadius: 4, borderColor: '#F2A541', borderWidth: 1 },
+        data: [{ coord: [iV, m.ie.pb[iV]] }] } }),
+    linha('Nordeste', m.ie.ne, '#C8553D', 1.5, 'dashed'),
+    linha('Brasil', m.ie.br, '#7A868C', 1.5, 'dotted'),
+    linha('Paraíba (projeção anterior, 2018)', m.ie.pb18, '#9DBFCE', 1.5, 'dashed', {
+      markPoint: { symbol: 'circle', symbolSize: 7, itemStyle: { color: '#9DBFCE' },
+        label: { show: true, position: 'right', offset: [2, 12], formatter: String(m.virada18) + ' na projeção de 2018', color: '#55626A', fontSize: 10 },
+        data: [{ coord: [iV18, m.ie.pb18[iV18]] }] } })
+  ] }), true);
+  setTimeout(() => { g1.resize(); g2.resize(); }, 50);
+}
+Shiny.addCustomMessageHandler('projecao', function (m) { PROJ = m; desenhaProjecao(0); });
+$(document).on('shown.bs.tab', () => setTimeout(() => desenhaProjecao(0), 80));
+window.addEventListener('resize', () => ['proj_pct', 'proj_ie'].forEach(id => {
+  const el = document.getElementById(id); const g = el && echarts.getInstanceByDom(el); if (g) g.resize(); }));
