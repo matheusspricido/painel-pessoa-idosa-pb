@@ -1,0 +1,244 @@
+"nivel","cod","nome","macro","regiao_saude","regiao_saude_nome","porte","pop_total"
+"municipio","2500106","Água Branca","III",11,"11ª Região de Saúde","5 a 10 mil",9335
+"municipio","2500205","Aguiar","III",7,"7ª Região de Saúde","5 a 10 mil",5003
+"municipio","2500304","Alagoa Grande","II",3,"3ª Região de Saúde","20 a 50 mil",26062
+"municipio","2500403","Alagoa Nova","II",3,"3ª Região de Saúde","20 a 50 mil",21013
+"municipio","2500502","Alagoinha","I",2,"2ª Região de Saúde","10 a 20 mil",13725
+"municipio","2500536","Alcantil","II",15,"15ª Região de Saúde","5 a 10 mil",5578
+"municipio","2500577","Algodão de Jandaíra","II",3,"3ª Região de Saúde","até 5 mil",2953
+"municipio","2500601","Alhandra","I",1,"1ª Região de Saúde","20 a 50 mil",21730
+"municipio","2500700","São João do Rio do Peixe","III",9,"9ª Região de Saúde","10 a 20 mil",17964
+"municipio","2500734","Amparo","II",5,"5ª Região de Saúde","até 5 mil",2234
+"municipio","2500775","Aparecida","III",10,"10ª Região de Saúde","5 a 10 mil",7960
+"municipio","2500809","Araçagi","I",2,"2ª Região de Saúde","10 a 20 mil",16646
+"municipio","2500908","Arara","II",3,"3ª Região de Saúde","10 a 20 mil",12212
+"municipio","2501005","Araruna","I",2,"2ª Região de Saúde","10 a 20 mil",17189
+"municipio","2501104","Areia","II",3,"3ª Região de Saúde","20 a 50 mil",22633
+"municipio","2501153","Areia de Baraúnas","III",6,"6ª Região de Saúde","até 5 mil",2005
+"municipio","2501203","Areial","II",3,"3ª Região de Saúde","5 a 10 mil",7128
+"municipio","2501302","Aroeiras","II",15,"15ª Região de Saúde","10 a 20 mil",18705
+"municipio","2501351","Assunção","II",16,"16ª Região de Saúde","até 5 mil",4152
+"municipio","2501401","Baía da Traição","I",14,"14ª Região de Saúde","5 a 10 mil",9224
+"municipio","2501500","Bananeiras","I",2,"2ª Região de Saúde","20 a 50 mil",23134
+"municipio","2501534","Baraúna","II",4,"4ª Região de Saúde","até 5 mil",4762
+"municipio","2501575","Barra de Santana","II",15,"15ª Região de Saúde","5 a 10 mil",8059
+"municipio","2501609","Barra de Santa Rosa","II",4,"4ª Região de Saúde","10 a 20 mil",12904
+"municipio","2501708","Barra de São Miguel","II",15,"15ª Região de Saúde","5 a 10 mil",5906
+"municipio","2501807","Bayeux","I",1,"1ª Região de Saúde","50 mil ou mais",82742
+"municipio","2501906","Belém","I",2,"2ª Região de Saúde","10 a 20 mil",16401
+"municipio","2502003","Belém do Brejo do Cruz","III",8,"8ª Região de Saúde","5 a 10 mil",6268
+"municipio","2502052","Bernardino Batista","III",9,"9ª Região de Saúde","até 5 mil",3504
+"municipio","2502102","Boa Ventura","III",7,"7ª Região de Saúde","5 a 10 mil",5207
+"municipio","2502151","Boa Vista","II",16,"16ª Região de Saúde","5 a 10 mil",6377
+"municipio","2502201","Bom Jesus","III",9,"9ª Região de Saúde","até 5 mil",2286
+"municipio","2502300","Bom Sucesso","III",8,"8ª Região de Saúde","até 5 mil",4661
+"municipio","2502409","Bonito de Santa Fé","III",9,"9ª Região de Saúde","10 a 20 mil",10252
+"municipio","2502508","Boqueirão","II",15,"15ª Região de Saúde","10 a 20 mil",17598
+"municipio","2502607","Igaracy","III",7,"7ª Região de Saúde","5 a 10 mil",5648
+"municipio","2502706","Borborema","I",2,"2ª Região de Saúde","até 5 mil",4214
+"municipio","2502805","Brejo do Cruz","III",8,"8ª Região de Saúde","10 a 20 mil",13613
+"municipio","2502904","Brejo dos Santos","III",8,"8ª Região de Saúde","5 a 10 mil",5742
+"municipio","2503001","Caaporã","I",1,"1ª Região de Saúde","20 a 50 mil",21193
+"municipio","2503100","Cabaceiras","II",15,"15ª Região de Saúde","5 a 10 mil",5335
+"municipio","2503209","Cabedelo","I",1,"1ª Região de Saúde","50 mil ou mais",66519
+"municipio","2503308","Cachoeira dos Índios","III",9,"9ª Região de Saúde","5 a 10 mil",9151
+"municipio","2503407","Cacimba de Areia","III",6,"6ª Região de Saúde","até 5 mil",3291
+"municipio","2503506","Cacimba de Dentro","I",2,"2ª Região de Saúde","10 a 20 mil",16064
+"municipio","2503555","Cacimbas","III",6,"6ª Região de Saúde","5 a 10 mil",7223
+"municipio","2503605","Caiçara","I",2,"2ª Região de Saúde","5 a 10 mil",6602
+"municipio","2503704","Cajazeiras","III",9,"9ª Região de Saúde","50 mil ou mais",63239
+"municipio","2503753","Cajazeirinhas","III",13,"13ª Região de Saúde","até 5 mil",2740
+"municipio","2503803","Caldas Brandão","I",12,"12ª Região de Saúde","5 a 10 mil",5753
+"municipio","2503902","Camalaú","II",5,"5ª Região de Saúde","5 a 10 mil",6085
+"municipio","2504009","Campina Grande","II",16,"16ª Região de Saúde","50 mil ou mais",419379
+"municipio","2504033","Capim","I",14,"14ª Região de Saúde","5 a 10 mil",6970
+"municipio","2504074","Caraúbas","II",5,"5ª Região de Saúde","até 5 mil",3944
+"municipio","2504108","Carrapateira","III",9,"9ª Região de Saúde","até 5 mil",2312
+"municipio","2504157","Casserengue","I",2,"2ª Região de Saúde","5 a 10 mil",6889
+"municipio","2504207","Catingueira","III",6,"6ª Região de Saúde","até 5 mil",4491
+"municipio","2504306","Catolé do Rocha","III",8,"8ª Região de Saúde","20 a 50 mil",30661
+"municipio","2504355","Caturité","II",15,"15ª Região de Saúde","5 a 10 mil",5254
+"municipio","2504405","Conceição","III",7,"7ª Região de Saúde","10 a 20 mil",18260
+"municipio","2504504","Condado","III",6,"6ª Região de Saúde","5 a 10 mil",6451
+"municipio","2504603","Conde","I",1,"1ª Região de Saúde","20 a 50 mil",27605
+"municipio","2504702","Congo","II",5,"5ª Região de Saúde","até 5 mil",4933
+"municipio","2504801","Coremas","III",7,"7ª Região de Saúde","10 a 20 mil",14683
+"municipio","2504850","Coxixola","II",5,"5ª Região de Saúde","até 5 mil",1824
+"municipio","2504900","Cruz do Espírito Santo","I",1,"1ª Região de Saúde","10 a 20 mil",17095
+"municipio","2505006","Cubati","II",4,"4ª Região de Saúde","5 a 10 mil",7580
+"municipio","2505105","Cuité","II",4,"4ª Região de Saúde","10 a 20 mil",19719
+"municipio","2505204","Cuitegi","I",2,"2ª Região de Saúde","5 a 10 mil",6730
+"municipio","2505238","Cuité de Mamanguape","I",14,"14ª Região de Saúde","5 a 10 mil",6251
+"municipio","2505279","Curral de Cima","I",14,"14ª Região de Saúde","5 a 10 mil",5254
+"municipio","2505303","Curral Velho","III",7,"7ª Região de Saúde","até 5 mil",2292
+"municipio","2505352","Damião","II",4,"4ª Região de Saúde","até 5 mil",4982
+"municipio","2505402","Desterro","III",6,"6ª Região de Saúde","5 a 10 mil",8067
+"municipio","2505501","Vista Serrana","III",6,"6ª Região de Saúde","até 5 mil",3641
+"municipio","2505600","Diamante","III",7,"7ª Região de Saúde","5 a 10 mil",6299
+"municipio","2505709","Dona Inês","I",2,"2ª Região de Saúde","10 a 20 mil",10380
+"municipio","2505808","Duas Estradas","I",2,"2ª Região de Saúde","até 5 mil",3327
+"municipio","2505907","Emas","III",6,"6ª Região de Saúde","até 5 mil",3011
+"municipio","2506004","Esperança","II",3,"3ª Região de Saúde","20 a 50 mil",31231
+"municipio","2506103","Fagundes","II",16,"16ª Região de Saúde","10 a 20 mil",11049
+"municipio","2506202","Frei Martinho","II",4,"4ª Região de Saúde","até 5 mil",2846
+"municipio","2506251","Gado Bravo","II",15,"15ª Região de Saúde","5 a 10 mil",8179
+"municipio","2506301","Guarabira","I",2,"2ª Região de Saúde","50 mil ou mais",57484
+"municipio","2506400","Gurinhém","I",12,"12ª Região de Saúde","10 a 20 mil",13766
+"municipio","2506509","Gurjão","II",5,"5ª Região de Saúde","até 5 mil",3242
+"municipio","2506608","Ibiara","III",7,"7ª Região de Saúde","5 a 10 mil",5631
+"municipio","2506707","Imaculada","III",11,"11ª Região de Saúde","10 a 20 mil",10392
+"municipio","2506806","Ingá","I",12,"12ª Região de Saúde","10 a 20 mil",17692
+"municipio","2506905","Itabaiana","I",12,"12ª Região de Saúde","20 a 50 mil",23182
+"municipio","2507002","Itaporanga","III",7,"7ª Região de Saúde","20 a 50 mil",23940
+"municipio","2507101","Itapororoca","I",14,"14ª Região de Saúde","10 a 20 mil",18382
+"municipio","2507200","Itatuba","I",12,"12ª Região de Saúde","10 a 20 mil",10499
+"municipio","2507309","Jacaraú","I",14,"14ª Região de Saúde","10 a 20 mil",14477
+"municipio","2507408","Jericó","III",8,"8ª Região de Saúde","5 a 10 mil",7516
+"municipio","2507507","João Pessoa","I",1,"1ª Região de Saúde","50 mil ou mais",833932
+"municipio","2507606","Juarez Távora","I",12,"12ª Região de Saúde","5 a 10 mil",7796
+"municipio","2507705","Juazeirinho","II",16,"16ª Região de Saúde","10 a 20 mil",17007
+"municipio","2507804","Junco do Seridó","III",6,"6ª Região de Saúde","5 a 10 mil",6793
+"municipio","2507903","Juripiranga","I",12,"12ª Região de Saúde","10 a 20 mil",10012
+"municipio","2508000","Juru","III",11,"11ª Região de Saúde","5 a 10 mil",9234
+"municipio","2508109","Lagoa","III",13,"13ª Região de Saúde","até 5 mil",4415
+"municipio","2508208","Lagoa de Dentro","I",2,"2ª Região de Saúde","5 a 10 mil",7819
+"municipio","2508307","Lagoa Seca","II",3,"3ª Região de Saúde","20 a 50 mil",27730
+"municipio","2508406","Lastro","III",10,"10ª Região de Saúde","até 5 mil",3162
+"municipio","2508505","Livramento","II",16,"16ª Região de Saúde","5 a 10 mil",6877
+"municipio","2508554","Logradouro","I",2,"2ª Região de Saúde","até 5 mil",4797
+"municipio","2508604","Lucena","I",1,"1ª Região de Saúde","10 a 20 mil",12560
+"municipio","2508703","Mãe d'Água","III",6,"6ª Região de Saúde","até 5 mil",3583
+"municipio","2508802","Malta","III",6,"6ª Região de Saúde","5 a 10 mil",6046
+"municipio","2508901","Mamanguape","I",14,"14ª Região de Saúde","20 a 50 mil",44599
+"municipio","2509008","Manaíra","III",11,"11ª Região de Saúde","10 a 20 mil",10434
+"municipio","2509057","Marcação","I",14,"14ª Região de Saúde","5 a 10 mil",8999
+"municipio","2509107","Mari","I",1,"1ª Região de Saúde","20 a 50 mil",21512
+"municipio","2509156","Marizópolis","III",10,"10ª Região de Saúde","5 a 10 mil",6705
+"municipio","2509206","Massaranduba","II",16,"16ª Região de Saúde","10 a 20 mil",14139
+"municipio","2509305","Mataraca","I",14,"14ª Região de Saúde","5 a 10 mil",8244
+"municipio","2509339","Matinhas","II",3,"3ª Região de Saúde","até 5 mil",4571
+"municipio","2509370","Mato Grosso","III",8,"8ª Região de Saúde","até 5 mil",2543
+"municipio","2509396","Maturéia","III",6,"6ª Região de Saúde","5 a 10 mil",6433
+"municipio","2509404","Mogeiro","I",12,"12ª Região de Saúde","10 a 20 mil",13899
+"municipio","2509503","Montadas","II",3,"3ª Região de Saúde","5 a 10 mil",5812
+"municipio","2509602","Monte Horebe","III",9,"9ª Região de Saúde","até 5 mil",4338
+"municipio","2509701","Monteiro","II",5,"5ª Região de Saúde","20 a 50 mil",32277
+"municipio","2509800","Mulungu","I",2,"2ª Região de Saúde","5 a 10 mil",8791
+"municipio","2509909","Natuba","II",15,"15ª Região de Saúde","5 a 10 mil",8945
+"municipio","2510006","Nazarezinho","III",10,"10ª Região de Saúde","5 a 10 mil",7203
+"municipio","2510105","Nova Floresta","II",4,"4ª Região de Saúde","5 a 10 mil",9724
+"municipio","2510204","Nova Olinda","III",7,"7ª Região de Saúde","5 a 10 mil",5787
+"municipio","2510303","Nova Palmeira","II",4,"4ª Região de Saúde","até 5 mil",4259
+"municipio","2510402","Olho d'Água","III",7,"7ª Região de Saúde","5 a 10 mil",6060
+"municipio","2510501","Olivedos","II",16,"16ª Região de Saúde","até 5 mil",3580
+"municipio","2510600","Ouro Velho","II",5,"5ª Região de Saúde","até 5 mil",2918
+"municipio","2510659","Parari","II",5,"5ª Região de Saúde","até 5 mil",1720
+"municipio","2510709","Passagem","III",6,"6ª Região de Saúde","até 5 mil",2463
+"municipio","2510808","Patos","III",6,"6ª Região de Saúde","50 mil ou mais",103165
+"municipio","2510907","Paulista","III",13,"13ª Região de Saúde","10 a 20 mil",11834
+"municipio","2511004","Pedra Branca","III",7,"7ª Região de Saúde","até 5 mil",3739
+"municipio","2511103","Pedra Lavrada","II",4,"4ª Região de Saúde","5 a 10 mil",6859
+"municipio","2511202","Pedras de Fogo","I",12,"12ª Região de Saúde","20 a 50 mil",29662
+"municipio","2511301","Piancó","III",7,"7ª Região de Saúde","10 a 20 mil",16441
+"municipio","2511400","Picuí","II",4,"4ª Região de Saúde","10 a 20 mil",18333
+"municipio","2511509","Pilar","I",12,"12ª Região de Saúde","10 a 20 mil",12311
+"municipio","2511608","Pilões","I",2,"2ª Região de Saúde","5 a 10 mil",6815
+"municipio","2511707","Pilõezinhos","I",2,"2ª Região de Saúde","5 a 10 mil",5329
+"municipio","2511806","Pirpirituba","I",2,"2ª Região de Saúde","5 a 10 mil",9340
+"municipio","2511905","Pitimbu","I",1,"1ª Região de Saúde","10 a 20 mil",16751
+"municipio","2512002","Pocinhos","II",16,"16ª Região de Saúde","10 a 20 mil",17469
+"municipio","2512036","Poço Dantas","III",9,"9ª Região de Saúde","até 5 mil",3830
+"municipio","2512077","Poço de José de Moura","III",9,"9ª Região de Saúde","até 5 mil",4006
+"municipio","2512101","Pombal","III",13,"13ª Região de Saúde","20 a 50 mil",32473
+"municipio","2512200","Prata","II",5,"5ª Região de Saúde","até 5 mil",3915
+"municipio","2512309","Princesa Isabel","III",11,"11ª Região de Saúde","20 a 50 mil",21114
+"municipio","2512408","Puxinanã","II",16,"16ª Região de Saúde","10 a 20 mil",14277
+"municipio","2512507","Queimadas","II",15,"15ª Região de Saúde","20 a 50 mil",47658
+"municipio","2512606","Quixaba","III",6,"6ª Região de Saúde","até 5 mil",1743
+"municipio","2512705","Remígio","II",3,"3ª Região de Saúde","10 a 20 mil",17885
+"municipio","2512721","Pedro Régis","I",14,"14ª Região de Saúde","5 a 10 mil",5766
+"municipio","2512747","Riachão","I",2,"2ª Região de Saúde","até 5 mil",2927
+"municipio","2512754","Riachão do Bacamarte","I",12,"12ª Região de Saúde","até 5 mil",4690
+"municipio","2512762","Riachão do Poço","I",1,"1ª Região de Saúde","até 5 mil",4738
+"municipio","2512788","Riacho de Santo Antônio","II",15,"15ª Região de Saúde","até 5 mil",1955
+"municipio","2512804","Riacho dos Cavalos","III",8,"8ª Região de Saúde","5 a 10 mil",8493
+"municipio","2512903","Rio Tinto","I",14,"14ª Região de Saúde","20 a 50 mil",24581
+"municipio","2513000","Salgadinho","III",6,"6ª Região de Saúde","até 5 mil",3355
+"municipio","2513109","Salgado de São Félix","I",12,"12ª Região de Saúde","10 a 20 mil",11505
+"municipio","2513158","Santa Cecília","II",15,"15ª Região de Saúde","5 a 10 mil",7670
+"municipio","2513208","Santa Cruz","III",10,"10ª Região de Saúde","5 a 10 mil",5947
+"municipio","2513307","Santa Helena","III",9,"9ª Região de Saúde","5 a 10 mil",5865
+"municipio","2513356","Santa Inês","III",7,"7ª Região de Saúde","até 5 mil",3227
+"municipio","2513406","Santa Luzia","III",6,"6ª Região de Saúde","10 a 20 mil",14959
+"municipio","2513505","Santana de Mangueira","III",7,"7ª Região de Saúde","5 a 10 mil",5010
+"municipio","2513604","Santana dos Garrotes","III",7,"7ª Região de Saúde","5 a 10 mil",6569
+"municipio","2513653","Joca Claudino","III",9,"9ª Região de Saúde","até 5 mil",2539
+"municipio","2513703","Santa Rita","I",1,"1ª Região de Saúde","50 mil ou mais",149910
+"municipio","2513802","Santa Teresinha","III",6,"6ª Região de Saúde","até 5 mil",4402
+"municipio","2513851","Santo André","II",16,"16ª Região de Saúde","até 5 mil",2622
+"municipio","2513901","São Bento","III",8,"8ª Região de Saúde","20 a 50 mil",32235
+"municipio","2513927","São Bentinho","III",13,"13ª Região de Saúde","até 5 mil",4327
+"municipio","2513943","São Domingos do Cariri","II",15,"15ª Região de Saúde","até 5 mil",2585
+"municipio","2513968","São Domingos","III",13,"13ª Região de Saúde","até 5 mil",2595
+"municipio","2513984","São Francisco","III",10,"10ª Região de Saúde","até 5 mil",3137
+"municipio","2514008","São João do Cariri","II",5,"5ª Região de Saúde","até 5 mil",4226
+"municipio","2514107","São João do Tigre","II",5,"5ª Região de Saúde","até 5 mil",4263
+"municipio","2514206","São José da Lagoa Tapada","III",10,"10ª Região de Saúde","5 a 10 mil",7126
+"municipio","2514305","São José de Caiana","III",7,"7ª Região de Saúde","5 a 10 mil",5034
+"municipio","2514404","São José de Espinharas","III",6,"6ª Região de Saúde","até 5 mil",4083
+"municipio","2514453","São José dos Ramos","I",12,"12ª Região de Saúde","5 a 10 mil",5891
+"municipio","2514503","São José de Piranhas","III",9,"9ª Região de Saúde","10 a 20 mil",19067
+"municipio","2514552","São José de Princesa","III",11,"11ª Região de Saúde","até 5 mil",3416
+"municipio","2514602","São José do Bonfim","III",6,"6ª Região de Saúde","até 5 mil",3242
+"municipio","2514651","São José do Brejo do Cruz","III",8,"8ª Região de Saúde","até 5 mil",1699
+"municipio","2514701","São José do Sabugi","III",6,"6ª Região de Saúde","até 5 mil",4138
+"municipio","2514800","São José dos Cordeiros","II",5,"5ª Região de Saúde","até 5 mil",3411
+"municipio","2514909","São Mamede","III",6,"6ª Região de Saúde","5 a 10 mil",7470
+"municipio","2515005","São Miguel de Taipu","I",12,"12ª Região de Saúde","5 a 10 mil",7066
+"municipio","2515104","São Sebastião de Lagoa de Roça","II",3,"3ª Região de Saúde","10 a 20 mil",11040
+"municipio","2515203","São Sebastião do Umbuzeiro","II",5,"5ª Região de Saúde","até 5 mil",3279
+"municipio","2515302","Sapé","I",1,"1ª Região de Saúde","50 mil ou mais",51306
+"municipio","2515401","São Vicente do Seridó","II",4,"4ª Região de Saúde","10 a 20 mil",10291
+"municipio","2515500","Serra Branca","II",5,"5ª Região de Saúde","10 a 20 mil",13614
+"municipio","2515609","Serra da Raiz","I",2,"2ª Região de Saúde","até 5 mil",3094
+"municipio","2515708","Serra Grande","III",7,"7ª Região de Saúde","até 5 mil",2942
+"municipio","2515807","Serra Redonda","II",16,"16ª Região de Saúde","5 a 10 mil",6828
+"municipio","2515906","Serraria","I",2,"2ª Região de Saúde","até 5 mil",4885
+"municipio","2515930","Sertãozinho","I",2,"2ª Região de Saúde","5 a 10 mil",5054
+"municipio","2515971","Sobrado","I",1,"1ª Região de Saúde","5 a 10 mil",8236
+"municipio","2516003","Solânea","I",2,"2ª Região de Saúde","20 a 50 mil",26774
+"municipio","2516102","Soledade","II",16,"16ª Região de Saúde","10 a 20 mil",13968
+"municipio","2516151","Sossêgo","II",4,"4ª Região de Saúde","até 5 mil",3345
+"municipio","2516201","Sousa","III",10,"10ª Região de Saúde","50 mil ou mais",67259
+"municipio","2516300","Sumé","II",5,"5ª Região de Saúde","10 a 20 mil",17166
+"municipio","2516409","Tacima","I",2,"2ª Região de Saúde","5 a 10 mil",8010
+"municipio","2516508","Taperoá","II",16,"16ª Região de Saúde","10 a 20 mil",14068
+"municipio","2516607","Tavares","III",11,"11ª Região de Saúde","10 a 20 mil",14101
+"municipio","2516706","Teixeira","III",6,"6ª Região de Saúde","10 a 20 mil",14631
+"municipio","2516755","Tenório","II",16,"16ª Região de Saúde","até 5 mil",2966
+"municipio","2516805","Triunfo","III",9,"9ª Região de Saúde","5 a 10 mil",9892
+"municipio","2516904","Uiraúna","III",9,"9ª Região de Saúde","10 a 20 mil",14930
+"municipio","2517001","Umbuzeiro","II",15,"15ª Região de Saúde","5 a 10 mil",9124
+"municipio","2517100","Várzea","III",6,"6ª Região de Saúde","até 5 mil",2668
+"municipio","2517209","Vieirópolis","III",10,"10ª Região de Saúde","até 5 mil",4864
+"municipio","2517407","Zabelê","II",5,"5ª Região de Saúde","até 5 mil",2228
+"regiao","R01","1ª Região de Saúde","I",1,"1ª Região de Saúde",NA,1335829
+"regiao","R02","2ª Região de Saúde","I",2,"2ª Região de Saúde",NA,292420
+"regiao","R03","3ª Região de Saúde","II",3,"3ª Região de Saúde",NA,190270
+"regiao","R04","4ª Região de Saúde","II",4,"4ª Região de Saúde",NA,105604
+"regiao","R05","5ª Região de Saúde","II",5,"5ª Região de Saúde",NA,111279
+"regiao","R06","6ª Região de Saúde","III",6,"6ª Região de Saúde",NA,227354
+"regiao","R07","7ª Região de Saúde","III",7,"7ª Região de Saúde",NA,141772
+"regiao","R08","8ª Região de Saúde","III",8,"8ª Região de Saúde",NA,113431
+"regiao","R09","9ª Região de Saúde","III",9,"9ª Região de Saúde",NA,173175
+"regiao","R10","10ª Região de Saúde","III",10,"10ª Região de Saúde",NA,113363
+"regiao","R11","11ª Região de Saúde","III",11,"11ª Região de Saúde",NA,78026
+"regiao","R12","12ª Região de Saúde","I",12,"12ª Região de Saúde",NA,173724
+"regiao","R13","13ª Região de Saúde","III",13,"13ª Região de Saúde",NA,58384
+"regiao","R14","14ª Região de Saúde","I",14,"14ª Região de Saúde",NA,152747
+"regiao","R15","15ª Região de Saúde","II",15,"15ª Região de Saúde",NA,152551
+"regiao","R16","16ª Região de Saúde","II",16,"16ª Região de Saúde",NA,554758
+"macro","MI","Macrorregião I","I",NA,NA,NA,1954720
+"macro","MII","Macrorregião II","II",NA,NA,NA,1114462
+"macro","MIII","Macrorregião III","III",NA,NA,NA,905505
+"uf","25","Paraíba",NA,NA,NA,NA,3974687
