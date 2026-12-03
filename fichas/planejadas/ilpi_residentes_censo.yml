@@ -1,0 +1,16 @@
+id: ilpi_residentes_censo
+bloco: Rede de cuidados e proteção
+painel: 3
+situacao: planejado (dado verificado, pronto para entrar)
+nome: Pessoas idosas que moram em instituição de longa permanência (ILPI)
+o_que_mede: >
+  Moradores de 60 anos ou mais em domicílio coletivo do tipo "Asilo ou outra instituição
+  de longa permanência para idosos", em relação à população de 60 anos ou mais.
+formula: "moradores 60+ em ILPI ÷ população 60+ × 100"
+numerador: "Censo 2022, SIDRA tabela 9869 (tipo de domicílio 72486; idade 60–69, 70–79, 80+)."
+denominador: "Censo 2022, população 60+ (já na base do painel)."
+niveis: [uf]          # a tabela 9869 só tem Brasil, Grandes Regiões e UF: não há dado por município
+comparacao: "Paraíba × Nordeste × Brasil (definição harmonizada)"
+recortes: [faixa_etaria, sexo]
+valores_conferidos_2026_12_02: "Paraíba: 1.767 moradores, dos quais 1.518 com 60+ (266 de 60–69; 500 de 70–79; 752 de 80+). Nordeste: 16.863. Brasil: 160.784."
+limites: "Fotografia de 2022; não mostra onde estão as instituições nem as vagas."

@@ -1,0 +1,19 @@
+id: ilpi_unidades_suas
+bloco: Rede de cuidados e proteção
+painel: 3
+situacao: planejado (extração a fazer)
+nome: Unidades de acolhimento para pessoas idosas e vagas na rede do SUAS
+o_que_mede: >
+  Unidades de acolhimento para pessoas idosas (ILPI/abrigo institucional, casa-lar, república)
+  e capacidade de atendimento, por município, região de saúde e macro.
+indicadores_derivados:
+  - "Vagas por 1.000 pessoas de 80 anos ou mais (região de saúde)"
+  - "Municípios e regiões sem unidade de acolhimento para idosos"
+  - "Pessoas acolhidas por faixa etária e grau de dependência"
+fonte: "Censo SUAS (MDS/SNAS), questionário Unidades de Acolhimento, microdados anuais por unidade com código do município."
+niveis: [municipio, regiao, macro, uf]
+limites: >
+  Cobre só a rede socioassistencial (pública e organizações conveniadas); ILPI privadas com fins
+  lucrativos não respondem ao Censo SUAS. Não somar com o Censo 2022 (fontes e datas diferentes).
+cruzamentos_possiveis: "SINAN violência contra a pessoa idosa (Painel 3), BPC idoso, 80+ morando sozinhos."
+pendente: "Baixar os microdados do Censo SUAS mais recente e conferir com a SEDH-PB/assistência social."

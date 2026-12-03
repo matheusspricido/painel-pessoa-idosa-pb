@@ -1,0 +1,12 @@
+id: ilpi_licenciamento_visa
+bloco: Rede de cuidados e proteção
+painel: 3
+situacao: planejado (depende de pedido institucional)
+nome: ILPI com licença sanitária (todas as naturezas, inclusive privadas)
+o_que_mede: >
+  Cadastro completo das ILPI em funcionamento, com natureza (pública, filantrópica, privada),
+  capacidade e situação da licença sanitária, por município.
+fonte: "AGEVISA-PB e vigilâncias sanitárias municipais (RDC Anvisa nº 502/2021); conferir com MPPB e conselhos da pessoa idosa."
+niveis: [municipio, regiao, macro, uf]
+limites: "Não há cadastro nacional público que inclua as ILPI privadas; pedido formal da SES/ESP à AGEVISA."
+pendente: "Ofício à AGEVISA-PB solicitando a lista de ILPI licenciadas e capacidade."
