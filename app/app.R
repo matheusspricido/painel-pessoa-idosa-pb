@@ -207,17 +207,19 @@ ui <- page_navbar(
 server <- function(input, output, session) {
 
   regiao_pendente <- reactiveVal(NULL); recorte_pendente <- reactiveVal(NULL)
+  url_pronta <- reactiveVal(FALSE)   # só reescreve o endereço depois de ler o link recebido
 
   observeEvent(input$parametros_url, {
     q <- input$parametros_url
     if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "ind", selected = q$ind)
     if (!is.null(q$muni) && q$muni %in% muni$nome) updateSelectInput(session, "muni", selected = q$muni)
-    if (!is.null(q$recorte)) recorte_pendente(q$recorte)
+    if (!is.null(q$recorte)) recorte_pendente(list(ind = if (is.null(q$ind)) "pct_60" else q$ind, rec = q$recorte))
     if (!is.null(q$terr) && q$terr %in% unlist(escolhas_terr)) updateSelectInput(session, "vg_terr", selected = q$terr)
     if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores")) nav_select("abas", q$aba)
     if (!is.null(q$regiao)) regiao_pendente(q$regiao)
     if (!is.null(q$macro) && q$macro %in% muni$macro) updateSelectInput(session, "macro", selected = q$macro)
     else if (!is.null(q$regiao)) updateSelectInput(session, "regiao", selected = q$regiao)
+    if (length(q) > 1) later::later(function() url_pronta(TRUE), 1.5) else url_pronta(TRUE)
   }, once = TRUE)
 
   observeEvent(input$macro, {
@@ -249,8 +251,9 @@ server <- function(input, output, session) {
       vals <- unique(b$recorte_valor[b$recorte_tipo == r]); if (!length(vals)) next
       ops <- c(ops, setNames(paste(r, vals, sep = "|"), paste0(rotulo_recorte[r], ": ", rv_label(vals))))
     }
-    sel <- if (!is.null(recorte_pendente()) && recorte_pendente() %in% ops) recorte_pendente() else "total|total"
-    recorte_pendente(NULL)
+    pend <- isolate(recorte_pendente()); atual <- isolate(input$recorte)
+    sel <- if (!is.null(atual) && atual %in% ops) atual else "total|total"   # re-desenho não apaga a escolha
+    if (!is.null(pend) && identical(pend$ind, input$ind)) { if (pend$rec %in% ops) sel <- pend$rec; recorte_pendente(NULL) }  # mantém o pendente até o indicador certo carregar
     selectInput("recorte", "Recorte", ops, selected = sel)
   })
   recorte <- reactive({
@@ -261,6 +264,7 @@ server <- function(input, output, session) {
   })
 
   observe({
+    req(url_pronta())
     if (identical(input$abas, "visao"))
       session$sendCustomMessage("url", list(aba = "visao", terr = input$vg_terr))
     else
