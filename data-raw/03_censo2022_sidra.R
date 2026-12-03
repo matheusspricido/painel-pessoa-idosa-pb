@@ -11,8 +11,15 @@ api  <- "https://apisidra.ibge.gov.br/values"
 terr <- "/n6/in%20n3%2025"
 dir.create("data-raw/brutos", showWarnings = FALSE, recursive = TRUE)
 
+options(timeout = 180)
 sidra <- function(nome, t, resto) {
-  x <- fromJSON(paste0(api, "/t/", t, terr, resto))
+  x <- NULL
+  for (tentativa in 1:3) {                                  # a API do IBGE às vezes demora: tenta 3 vezes
+    x <- tryCatch(fromJSON(paste0(api, "/t/", t, terr, resto)), error = function(e) { message("SIDRA ", t, ": ", conditionMessage(e)); NULL })
+    if (!is.null(x)) break
+    Sys.sleep(20 * tentativa)
+  }
+  if (is.null(x)) stop("SIDRA indisponível para a tabela ", t)
   writeLines(toJSON(x, auto_unbox = TRUE), sprintf("data-raw/brutos/sidra_%s_%s.json", nome, format(Sys.Date(), "%Y%m%d")))
   hdr <- x[1, ]; x <- x[-1, ]; names(x) <- as.character(hdr)
   stopifnot(!any(x$Valor %in% c("X", "..", "...")))        # sigilo/indisponível: parar e decidir
@@ -22,6 +29,8 @@ sidra <- function(nome, t, resto) {
 }
 sexo_cod <- function(s) recode(s, "Total" = "total", "Homens" = "homens", "Mulheres" = "mulheres")
 
+# O Censo 2022 é definitivo: se o SIDRA estiver fora do ar, usa a última extração conferida do repositório
+extraiu <- tryCatch({
 # 1) População por sexo × situação × idade (10089) -------------------------------
 grupos <- c("1140" = "0-4", "1141" = "5-9", "1142" = "10-14", "1152" = "60-64", "1153" = "65-69", "1154" = "70-74",
             "1155" = "75-79", "6802" = "80-84", "6803" = "85-89", "92963" = "90-94", "92964" = "95-99", "92965" = "100+",
@@ -64,6 +73,16 @@ dom <- dom |> transmute(cod7 = `Município (Código)`,
                         sexo = recode(`Sexo da pessoa responsável pelo domicílio`, "Total" = "total", "Homens" = "homens", "Mulheres" = "mulheres"),
                         tipo = ifelse(`Espécie de unidade doméstica (Código)` == "45902", "dom_resp60", "dom_resp60_unipessoal"), valor)
 write.csv(dom, "data-raw/referencia/censo_dom.csv", row.names = FALSE)
+TRUE
+}, error = function(e) { message("Extração do SIDRA falhou: ", conditionMessage(e)); FALSE })
+
+if (!extraiu) {
+  arqs <- sprintf("data-raw/referencia/censo_%s.csv", c("pop", "alf", "cor", "dom"))
+  stopifnot("Sem SIDRA e sem extração anterior no repositório" = all(file.exists(arqs)))
+  le <- function(a) read.csv(a, colClasses = c(cod7 = "character"), encoding = "UTF-8")
+  pop <- le(arqs[1]); alf <- le(arqs[2]); cor <- le(arqs[3]); dom <- le(arqs[4])
+  message("AVISO: usando a extração anterior do Censo 2022 guardada em data-raw/referencia/ (conferências abaixo continuam valendo)")
+}
 
 # Conferências cruzadas ---------------------------------------------------------------
 p60 <- pop |> filter(sexo == "total", situacao == "total", !grupo %in% c("0-4", "5-9", "10-14", "total")) |> summarise(v = sum(valor))
