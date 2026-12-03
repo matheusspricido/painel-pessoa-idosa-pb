@@ -1,3 +1,10 @@
+// Parâmetros do link capturados ao carregar a página, antes de qualquer reescrita do endereço
+const PARAM_INICIAIS = (function () {
+  const q = { lido: '1' };
+  try { const w = (window.top && window.top.location) ? window.top : window;
+        new URLSearchParams(w.location.search).forEach((v, k) => q[k] = v); } catch (e) {}
+  return q;
+})();
 // Gráficos do painel com Apache ECharts (licença Apache 2.0)
 (function () {
   const graficos = {};
@@ -32,9 +39,7 @@
 
   // Link compartilhável: lê ?ind=&macro=&regiao=&muni= e mantém a barra de endereço atualizada
   $(document).on('shiny:connected', function () {
-    let q = {};
-    try { new URLSearchParams(topo().location.search).forEach((v, k) => q[k] = v); } catch (e) {}
-    Shiny.setInputValue('parametros_url', q);
+    Shiny.setInputValue('parametros_url', PARAM_INICIAIS);
   });
   Shiny.addCustomMessageHandler('url', function (m) {
     try {
