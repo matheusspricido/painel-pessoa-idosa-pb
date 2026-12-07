@@ -1,0 +1,29 @@
+id: mort_60
+bloco: Internações e mortalidade
+ordem: 10
+nome_curto: "Mortalidade de pessoas idosas (ajustada por idade)"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+nome: "Taxa de mortalidade de pessoas com 60 anos ou mais, ajustada por idade"
+painel: 2
+tipo: servico
+unidade: "por 1.000"
+multiplicador: 1000
+fonte_curta: "SIM; MS"
+eixo_x: "Pessoas-ano de 60+ (padronizadas)"
+rotulo_contagem: "óbitos em 2022–2024"
+serie: anual_pb
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Óbitos de residentes com 60 anos ou mais por 1.000 pessoas de 60+ por ano, na janela de 3 anos, ajustados pela composição de idade (60–69, 70–79, 80+) para comparar territórios com proporções diferentes de idosos muito velhos."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "Óbitos de residentes com 60 anos ou mais, 2022–2024 (SIM, por município de residência)."
+denominador: "Pessoas-ano de 60+ (estimativas populacionais do Ministério da Saúde por município, idade e sexo, 2022, 2023 e 2024), padronizadas: esperados pela taxa da Paraíba em cada faixa ÷ taxa bruta da Paraíba."
+fonte_numerador: "SIM/DATASUS, TabNet (sim/cnv/obt10pb), óbitos p/ residência, faixas 60–69, 70–79, 80 e mais."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo 2000–2025 (TabNet ibge/cnv/popsvs2024br)."
+competencia: "2022–2024 (média anual)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
+comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
+cuidados: "Taxa ajustada por padronização indireta (padrão: taxas da Paraíba 2022–2024). Na Paraíba toda, ajustada = bruta. 8 óbitos com município ignorado e 3 com sexo ignorado ficam fora do cálculo municipal."

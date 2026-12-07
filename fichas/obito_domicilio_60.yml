@@ -1,0 +1,27 @@
+id: obito_domicilio_60
+bloco: Internações e mortalidade
+ordem: 13
+nome_curto: "Óbitos ocorridos no domicílio"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+nome: "Proporção de óbitos de pessoas com 60 anos ou mais ocorridos no domicílio"
+painel: 2
+tipo: servico
+unidade: "%"
+multiplicador: 100
+fonte_curta: "SIM"
+eixo_x: "Óbitos de pessoas idosas"
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Parte dos óbitos de residentes 60+ que ocorreram no domicílio. Pode refletir escolha de morrer em casa com cuidado paliativo, ou falta de acesso a serviço de saúde: o número sozinho não diz qual."
+formula: "numerador ÷ denominador × 100"
+numerador: "Óbitos de residentes 60+ com local de ocorrência = domicílio, 2022–2024."
+denominador: "Todos os óbitos de residentes 60+, 2022–2024."
+fonte_numerador: "SIM/DATASUS, TabNet (local de ocorrência)."
+fonte_denominador: "SIM/DATASUS, TabNet."
+competencia: "2022–2024"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
+comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
+cuidados: "Sem classificação de bom ou ruim. Ler junto com causas mal definidas e com a oferta de atenção domiciliar."

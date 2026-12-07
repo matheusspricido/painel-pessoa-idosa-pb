@@ -1,0 +1,29 @@
+id: intern_60
+bloco: Internações e mortalidade
+ordem: 14
+nome_curto: "Internações SUS de pessoas idosas (ajustada por idade)"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+nome: "Taxa de internação hospitalar no SUS de pessoas com 60 anos ou mais, ajustada por idade"
+painel: 2
+tipo: servico
+unidade: "por 1.000"
+multiplicador: 1000
+fonte_curta: "SIH-SUS; MS"
+eixo_x: "Pessoas-ano de 60+ (padronizadas)"
+rotulo_contagem: "internações em 2023–2025"
+serie: anual_pb
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Internações no SUS de residentes 60+ por 1.000 pessoas de 60+ por ano, ajustadas por idade. Conta internações (AIH), não pessoas: a mesma pessoa pode internar mais de uma vez."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "Internações (AIH aprovadas) de residentes 60+, processadas de jan/2023 a dez/2025 (SIH-SUS, por município de residência)."
+denominador: "Pessoas-ano de 60+ (estimativas do Ministério da Saúde 2023, 2024 e 2025), padronizadas pela taxa da Paraíba em cada faixa."
+fonte_numerador: "SIH-SUS/DATASUS, TabNet (sih/cnv/nrpb), internações por local de residência."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo 2000–2025 (TabNet ibge/cnv/popsvs2024br)."
+competencia: "2023–2025 (média anual, ano de processamento)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
+comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
+cuidados: "Só SUS: onde há mais plano de saúde, a taxa SUS é menor sem que haja menos internação. Ano de processamento, não de internação."

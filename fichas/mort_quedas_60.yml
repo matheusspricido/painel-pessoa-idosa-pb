@@ -1,0 +1,29 @@
+id: mort_quedas_60
+bloco: Internações e mortalidade
+ordem: 11
+nome_curto: "Mortalidade por quedas (ajustada por idade)"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+nome: "Taxa de mortalidade por quedas (W00–W19) de pessoas com 60 anos ou mais, ajustada por idade"
+painel: 2
+tipo: servico
+unidade: "por 100 mil"
+multiplicador: 100000
+fonte_curta: "SIM; MS"
+eixo_x: "Pessoas-ano de 60+ (padronizadas)"
+rotulo_contagem: "óbitos por queda em 2022–2024"
+serie: anual_pb
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Óbitos de residentes 60+ com causa básica queda (CID-10 W00–W19) por 100 mil pessoas de 60+ por ano, ajustados por idade."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "Óbitos de residentes 60+ com causa básica no grupo Quedas (W00–W19), 2022–2024."
+denominador: "Pessoas-ano de 60+ padronizadas (como na mortalidade geral)."
+fonte_numerador: "SIM/DATASUS, TabNet, Grupo CID-10 = Quedas."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo 2000–2025 (TabNet ibge/cnv/popsvs2024br)."
+competencia: "2022–2024 (média anual)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
+comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
+cuidados: "Evento raro: a maioria dos municípios tem menos de 20 óbitos em 3 anos (selo instável); leia pela região de saúde. Quedas também aparecem como causa associada, não contada aqui."
