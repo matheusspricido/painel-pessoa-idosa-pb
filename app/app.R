@@ -9,7 +9,8 @@ library(jsonlite)
 catalogo <- jsonlite::fromJSON("dados/catalogo.json", simplifyVector = FALSE)
 terr     <- read.csv("dados/territorios.csv", colClasses = c(cod = "character"), encoding = "UTF-8")
 extras   <- read.csv("dados/municipios.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
-proj     <- read.csv("dados/projecao.csv", encoding = "UTF-8")   # IBGE, Projeções da População, Revisão 2024
+proj     <- read.csv("dados/projecao.csv", encoding = "UTF-8")
+causas   <- read.csv("dados/causas.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SIM 2022–2024 e SIH 2023–2025, 60+   # IBGE, Projeções da População, Revisão 2024
 malha    <- jsonlite::fromJSON("dados/malha_pb.geojson", simplifyVector = FALSE)
 versao   <- jsonlite::fromJSON("dados/versao.json")
 muni     <- terr[terr$nivel == "municipio", ]
@@ -43,10 +44,14 @@ escolhas_terr <- list(
 
 fmt_n <- function(x) formatC(x, format = "d", big.mark = ".")
 fmt_v <- function(x, u = "%", d = 1) ifelse(is.na(x), "não se aplica",
-  paste0(formatC(x, format = "f", digits = d, decimal.mark = ","), if (u == "%") "%" else ""))
+  paste0(formatC(x, format = "f", digits = d, decimal.mark = ","),
+         if (u == "%") "%" else if (u %in% c("", "por 100")) "" else paste0(" ", u)))
 unid  <- function(id) if (!is.null(catalogo[[id]]$unidade)) catalogo[[id]]$unidade else "%"
-fonte_curta <- function(id) if (catalogo[[id]]$tipo == "censo") "IBGE, Censo 2022" else if (id == "c6_otimo_bom") "SIAPS" else "SIAPS; IBGE"
-rotulo_x <- function(id) if (id == "c6_otimo_bom") "Equipes avaliadas" else "Pessoas com 60 anos ou mais"
+mult  <- function(id) if (!is.null(catalogo[[id]]$multiplicador)) catalogo[[id]]$multiplicador else 100
+fonte_curta <- function(id) if (!is.null(catalogo[[id]]$fonte_curta)) catalogo[[id]]$fonte_curta else
+  if (catalogo[[id]]$tipo == "censo") "IBGE, Censo 2022" else if (id == "c6_otimo_bom") "SIAPS" else "SIAPS; IBGE"
+rotulo_x <- function(id) if (!is.null(catalogo[[id]]$eixo_x)) catalogo[[id]]$eixo_x else
+  if (id == "c6_otimo_bom") "Equipes avaliadas" else "Pessoas com 60 anos ou mais"
 
 # ---- Funil -------------------------------------------------------------------------------
 calc_phi <- function(x, n, p0) {
@@ -94,6 +99,13 @@ body{background:var(--pa-areia)}
 .vg-proj-fatos b{display:block;font-size:1.25rem;color:var(--pa-tinta)}
 .vg-proj-fatos span{font-size:.78rem;color:#55626A}
 .vg-texto{font-size:.9rem;color:#34424A;max-width:980px}
+.vg-causas{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:4px 0 18px}
+.vg-causas .cx{background:#fff;border:1px solid #E7E2D6;border-radius:10px;padding:12px 14px}
+.vg-causas h6{font-size:.85rem;color:var(--pa-tinta);margin:0 0 8px;font-weight:700}
+.vg-causas .l{display:grid;grid-template-columns:1fr 52px;gap:6px;align-items:center;font-size:.78rem;margin:5px 0}
+.vg-causas .b{height:8px;background:#E9EEF0;border-radius:4px;overflow:hidden;margin-top:2px}
+.vg-causas .b i{display:block;height:100%;background:var(--pa-azul)}
+.vg-causas .p{text-align:right;font-weight:600;color:var(--pa-tinta)}
 .vg-card{background:#fff;border:1px solid #E7E2D6;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .vg-card .t{font-size:.85rem;color:#55626A;min-height:2.2em}
 .vg-card .v{font-size:1.6rem;font-weight:700;color:var(--pa-tinta);line-height:1.1}
@@ -368,8 +380,12 @@ server <- function(input, output, session) {
     nota <- if (nrow(lt) && lt$nota != "") paste0(" (", lt$nota, ")") else ""
     c1 <- caixa(paste0(t$nome, if (recorte()$tipo != "total") paste0(" · ", recorte()$rotulo) else ""), fmt_v(lt$valor, u()),
                 if (t$nivel != "uf") paste("Paraíba:", fmt_v(pb()$valor, u())) else "valor do estado")
-    c2 <- caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
-    c3 <- if (eh_servico()) caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
+    rc <- ficha()$rotulo_contagem
+    c2 <- if (!is.null(rc)) caixa("Casos no período", fmt_n(lt$numerador), paste0(rc, nota, " · taxa ajustada por idade"))
+          else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
+    c3 <- if (eh_servico() && ficha()$painel == 2) caixa("Municípios fora do esperado",
+            paste(sum(r$classe == "Muito acima da PB"), "acima ·", sum(r$classe == "Muito abaixo da PB"), "abaixo"), "fora do limite de 99,8% do funil")
+          else if (eh_servico()) caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
           else if (nrow(r)) caixa("Faixa entre os municípios", paste(fmt_v(min(r$valor), u()), "a", fmt_v(max(r$valor), u())),
                                   paste0(r$nome[which.min(r$valor)], " – ", r$nome[which.max(r$valor)])) else caixa("Faixa", "—")
     c4 <- if (input$muni != "Nenhum") {
@@ -404,10 +420,11 @@ server <- function(input, output, session) {
           recorte = s$recorte[i], destaque = dest != "Nenhum" && s$nome[i] == dest)))
       })
       ns <- unique(round(exp(seq(log(max(1, min(d$denominador) * 0.8)), log(max(d$denominador) * 1.05), length.out = 120))))
-      lim <- function(z, s) { y <- pmax(0, pmin(100, (pp + s * z * sqrt(ph * pp * (1 - pp) / ns)) * 100))
+      M <- mult(input$ind); teto <- if (u() == "%") 100 else Inf
+      lim <- function(z, s) { y <- pmax(0, pmin(teto, (pp + s * z * sqrt(ph * pp * (1 - pp) / ns)) * M))
         lapply(seq_along(ns), function(i) c(ns[i], round(y[i], 2))) }
       session$sendCustomMessage("funil", list(
-        id = "funil", p0 = round(pp * 100, 1), classes = classes, unidade = u(),
+        id = "funil", p0 = round(pp * M, 1), classes = classes, unidade = u(),
         xmin = max(1, 10^floor(log10(min(d$denominador)))), xmax = 10^ceiling(log10(max(d$denominador))),
         xnome = paste(rotulo_x(input$ind), "(escala log)"), xnome_curto = rotulo_x(input$ind),
         lim95sup = lim(1.96, 1), lim95inf = lim(1.96, -1), lim998sup = lim(3.09, 1), lim998inf = lim(3.09, -1),
@@ -434,7 +451,9 @@ server <- function(input, output, session) {
     if (is.null(ficha()$serie)) return("")
     switch(ficha()$serie,
       mensal_pb = "Série mensal disponível só para a Paraíba nas fontes atuais. Pessoas únicas em cada mês: a soma dos meses não é o número de pessoas no ano.",
-      quadrimestral_pb = "Série do estado por quadrimestre. Para o território ou município selecionado, a última barra mostra o 1º quadrimestre de 2026.")
+      quadrimestral_pb = "Série do estado por quadrimestre. Para o território ou município selecionado, a última barra mostra o 1º quadrimestre de 2026.",
+      anual_pb = paste("Série anual da Paraíba. Taxa ajustada: padronização direta pela população de 60+ da Paraíba em 2022 (tira o efeito do envelhecimento ao longo dos anos).",
+                       "Denominador: estimativas do Ministério da Saúde do próprio ano.", if (startsWith(input$ind, "mort")) "2025: SIM preliminar." else "Ano de processamento da AIH."))
   })
   observe({
     req(!is.null(ficha()$serie)); input$abas
@@ -445,6 +464,14 @@ server <- function(input, output, session) {
         series = list(list(nome = "Pessoas com avaliação no mês", dados = sm$pessoas_mes),
                       list(nome = "Procedimentos registrados", dados = sm$procedimentos)),
         marca = list(x = "fev/25", texto = "IVCF-20 no PEC (fev/2025)"), ynome = "Paraíba"))
+    } else if (ficha()$serie == "anual_pb") {
+      sa <- read.csv(paste0("dados/series/", input$ind, ".csv"))
+      session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha", x = as.character(sa$ano),
+        series = list(list(nome = "Taxa ajustada por idade", dados = sa$taxa_ajustada),
+                      list(nome = "Taxa bruta", dados = sa$taxa_bruta)),
+        marca = list(x = "2020", texto = "covid-19 (2020–2021)"),
+        preliminar = if (any(sa$situacao == "preliminar")) as.character(min(sa$ano[sa$situacao == "preliminar"])) else NULL,
+        ynome = paste("Paraíba,", u()), decimais = 1))
     } else {
       cs <- read.csv("dados/series/c6_otimo_bom.csv")
       t <- territorio(); cods <- if (t$nivel == "regiao") muni$cod[muni$regiao_saude == as.integer(sub("R", "", t$cod))] else
@@ -514,7 +541,7 @@ server <- function(input, output, session) {
       div(class = "sub mt-1", paste0("População total: ", fmt_n(i$pop_total), " · pessoas com 60 anos ou mais: ", fmt_n(p60$numerador),
                                      " (", fmt_v(p60$valor), ") · ", formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
                                      " homens idosos para cada 100 mulheres idosas")),
-      div(class = "sub mt-1", tags$small("Fontes: IBGE, Censo 2022; SIAPS. Dados do Censo definitivos; dados da Atenção Primária preliminares.")))
+      div(class = "sub mt-1", tags$small("Fontes: IBGE, Censo 2022; SIAPS; SIM e SIH-SUS (DATASUS); estimativas populacionais do Ministério da Saúde. Dados do Censo, SIM e SIH definitivos; dados da Atenção Primária preliminares.")))
   })
 
   output$vg_corpo <- renderUI({
@@ -557,7 +584,8 @@ server <- function(input, output, session) {
       div(class = "vg-card",
         div(class = "t", f$nome_curto),
         div(class = "v", fmt_v(l$valor, u)),
-        div(class = "c", paste0(fmt_n(l$numerador), " de ", fmt_n(l$denominador))),
+        div(class = "c", if (!is.null(f$rotulo_contagem)) paste(fmt_n(l$numerador), f$rotulo_contagem)
+                         else paste0(fmt_n(l$numerador), " de ", fmt_n(l$denominador))),
         if (length(comp)) div(class = "c", paste(comp, collapse = " · ")),
         if (!is.null(pares)) div(class = "c", pares),
         if (!is.null(sx)) div(class = "r", sx),
@@ -568,9 +596,24 @@ server <- function(input, output, session) {
         tags$a(href = "#", class = "no-print", onclick = sprintf("Shiny.setInputValue('ir_ind','%s',{priority:'event'});return false;", id),
                "Ver o indicador completo →"))
     }
+    quadro_causas <- function(fonte, titulo) {
+      x <- causas[causas$nivel == t$nivel & causas$cod == t$cod & causas$fonte == fonte, ]
+      if (!nrow(x)) return(NULL)
+      x <- x[order(-x$n), ]; tot <- sum(x$n); x <- head(x, 5)
+      div(class = "cx", tags$h6(paste0(titulo, " (", fmt_n(tot), ")")),
+        lapply(seq_len(nrow(x)), function(k) div(class = "l",
+          div(sub("^[IVX]+ · ", "", x$capitulo[k]), div(class = "b", tags$i(style = sprintf("width:%.1f%%", x$n[k] / x$n[1] * 100)))),
+          div(class = "p", fmt_v(x$n[k] / tot * 100)))))
+    }
     blocos_ui <- lapply(blocos, function(bl) {
       ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
-      tagList(div(class = "vg-bloco", bl), div(class = "vg-grade", lapply(ids, cartao)))
+      tagList(div(class = "vg-bloco", bl),
+        if (bl == "Internações e mortalidade") tagList(
+          div(class = "vg-causas",
+            quadro_causas("obitos", "Principais causas de óbito de pessoas idosas, 2022–2024"),
+            quadro_causas("internacoes", "Principais causas de internação SUS de pessoas idosas, 2023–2025")),
+          tags$small(class = "text-muted d-block mb-2", "Capítulos da CID-10, por município de residência. Fonte: SIM e SIH-SUS (DATASUS/TabNet).")),
+        div(class = "vg-grade", lapply(ids, cartao)))
     })
 
     # Em números (contagens absolutas)
@@ -599,6 +642,8 @@ server <- function(input, output, session) {
                fmt_v(n("aval_multidimensional", "sexo", "mulheres", "valor")), " das mulheres"),
         "homens avaliados para cada 100 mulheres avaliadas"),
       c(fmt_n(n("c6_otimo_bom", campo = "denominador")), pv("c6_otimo_bom", "ótimo ou bom"), "equipes eSF/eAP avaliadas no C6"),
+      c(fmt_n(n("mort_60")), paste(fmt_v(n("mort_60", campo = "valor"), "por 1.000"), "por ano"), "óbitos de pessoas idosas em 2022–2024"),
+      c(fmt_n(n("intern_60")), paste(fmt_v(n("intern_60", campo = "valor"), "por 1.000"), "por ano"), "internações SUS de pessoas idosas em 2023–2025"),
       c(paste0(fmt_n(c6[1]), " / ", fmt_n(c6[2]), " / ", fmt_n(c6[3]), " / ", fmt_n(c6[4])),
         paste(sapply(c6, pc, b = c6t), collapse = " / "),
         "equipes no C6: ótimo / bom / suficiente / regular"))
