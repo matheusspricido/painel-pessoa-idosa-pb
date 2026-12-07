@@ -96,7 +96,8 @@ const PARAM_INICIAIS = (function () {
       grid: { left: 55, right: 40, top: 28, bottom: 80 },
       xAxis: { type: 'log', min: m.xmin, max: m.xmax, name: m.xnome, nameLocation: 'middle', nameGap: 28,
         axisLabel: { formatter: v => fmtN(v) } },
-      yAxis: { type: 'value', min: 0, max: 100, name: '%', nameLocation: 'middle', nameGap: 38 },
+      yAxis: m.unidade === '%' ? { type: 'value', min: 0, max: 100, name: '%', nameLocation: 'middle', nameGap: 38 }
+             : { type: 'value', min: 0, name: m.unidade, nameLocation: 'middle', nameGap: 42 },
       series: [
         linha(m.lim95sup, '95%', '#6FA3B8', 'dashed'), linha(m.lim95inf, '95% inf', '#E0A458', 'dashed'),
         linha(m.lim998sup, '99,8%', '#0E5A7A', 'solid'), linha(m.lim998inf, '99,8% inf', '#B5562A', 'solid'),
@@ -140,21 +141,25 @@ function desenhaEvolucao(m, tentativa) {
   // o cartão é criado pelo servidor e pode chegar depois da mensagem: tenta de novo por até 5 s
   if (!el || el.clientWidth === 0) { if ((tentativa || 0) < 25) setTimeout(() => desenhaEvolucao(m, (tentativa || 0) + 1), 200); return; }
   let g = echarts.getInstanceByDom(el) || echarts.init(el);
-  const fmtN = v => (v == null ? '' : v.toLocaleString('pt-BR'));
+  const fmtN = v => (v == null ? '' : v.toLocaleString('pt-BR', m.decimais ? { minimumFractionDigits: m.decimais, maximumFractionDigits: m.decimais } : {}));
+  const ult = m.x[m.x.length - 1];
   const series = m.series.map((s, k) => m.tipo === 'linha'
     ? { type: 'line', name: s.nome, data: s.dados, smooth: false, symbolSize: 4,
         lineStyle: { width: k === 0 ? 2.5 : 1.5, type: k === 0 ? 'solid' : 'dashed' },
         itemStyle: { color: k === 0 ? '#0E5A7A' : '#C8553D' },
         markLine: (k === 0 && m.marca) ? { silent: true, symbol: 'none', lineStyle: { color: '#F2A541', width: 2 },
-          label: { formatter: m.marca.texto, position: 'insideEndTop', color: '#55626A' }, data: [{ xAxis: m.marca.x }] } : undefined }
+          label: { formatter: m.marca.texto, position: 'insideEndTop', color: '#55626A' }, data: [{ xAxis: m.marca.x }] } : undefined,
+        markArea: (k === 0 && m.preliminar) ? { silent: true, itemStyle: { color: 'rgba(242,165,65,0.12)' },
+          label: { formatter: 'preliminar', color: '#8A6A2E', fontSize: 10, position: 'insideTop' },
+          data: [[{ xAxis: m.preliminar }, { xAxis: ult }]] } : undefined }
     : { type: 'bar', name: s.nome, stack: 'total', data: s.dados, itemStyle: { color: s.cor }, barMaxWidth: 46,
         label: { show: true, formatter: p => p.value >= 6 ? p.value.toLocaleString('pt-BR') + '%' : '', color: '#fff', fontSize: 10 } });
   g.setOption({
     tooltip: { trigger: 'axis', valueFormatter: v => m.tipo === 'linha' ? fmtN(v) : (v == null ? '' : v.toLocaleString('pt-BR') + '%') },
     legend: { bottom: 0, textStyle: { fontSize: 11 } },
     grid: { left: 60, right: 20, top: 24, bottom: 60 },
-    xAxis: { type: 'category', data: m.x, axisLabel: { fontSize: 10, interval: m.tipo === 'linha' ? 2 : 0 } },
-    yAxis: { type: 'value', name: m.ynome, max: m.tipo === 'linha' ? null : 100, axisLabel: { formatter: v => fmtN(v) } },
+    xAxis: { type: 'category', data: m.x, axisLabel: { fontSize: 10, interval: (m.tipo === 'linha' && m.x.length > 20) ? 2 : 0 } },
+    yAxis: { type: 'value', name: m.ynome, max: m.tipo === 'linha' ? null : 100, axisLabel: { formatter: v => v.toLocaleString('pt-BR') } },
     series: series
   }, true);
   setTimeout(() => g.resize(), 50);
