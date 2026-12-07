@@ -13,6 +13,7 @@ pop    <- read.csv("data-raw/referencia/censo_pop.csv", colClasses = c(cod7 = "c
 alf    <- read.csv("data-raw/referencia/censo_alf.csv", colClasses = c(cod7 = "character"))
 cor    <- read.csv("data-raw/referencia/censo_cor.csv", colClasses = c(cod7 = "character"))
 dom    <- read.csv("data-raw/referencia/censo_dom.csv", colClasses = c(cod7 = "character"))
+p2     <- read.csv("data-raw/intermediario/painel2.csv", colClasses = c(cod7 = "character"))   # 08_painel2_indicadores.R
 aval   <- read.csv("data-raw/intermediario/aval_multidimensional.csv", colClasses = c(cod7 = "character", cod6 = "character"))
 c6     <- read.csv("data-raw/entrada/v10_5A_c6_q1_2026.csv", colClasses = c(cod6 = "character")) |>
   inner_join(mestra[, c("cod6", "cod7")], by = "cod6")
@@ -89,6 +90,9 @@ L[[length(L) + 1]] <- bind_rows(linha("aval_multidimensional", av, av$homens.x, 
 # C6: total
 L[[length(L) + 1]] <- linha("c6_otimo_bom", c6, c6$otimo + c6$bom, c6$equipes)
 
+# Painel 2 (SIM e SIH, calculado em 08_painel2_indicadores.R): total e sexo
+L[[length(L) + 1]] <- as_tibble(p2)
+
 mun <- bind_rows(L)
 # Período: o padrão de cada indicador vem da ficha (periodos[1]); a avaliação multidimensional tem também a janela anterior
 per_padrao <- sapply(fichas, function(f) if (length(f$periodos)) f$periodos[[1]] else f$competencia)
@@ -112,13 +116,15 @@ if (nrow(acima)) { cat("Serviço acima de 100% (denominador Censo 2022 desatuali
 tot <- mun |> filter(recorte_tipo == "total") |> select(indicador, cod7, periodo, n0 = numerador, d0 = denominador)
 soma <- mun |> filter(recorte_tipo != "total") |> group_by(indicador, cod7, periodo, recorte_tipo) |>
   summarise(n = sum(numerador), d = sum(denominador), .groups = "drop") |> left_join(tot, by = c("indicador", "cod7", "periodo"))
-falhas <- soma |> filter(n != n0 | d != d0)
+falhas <- soma |> filter(n != n0 | abs(d - d0) > 0.01)   # denominadores padronizados têm casas decimais
 if (nrow(falhas)) { print(head(falhas)); stop("Recortes não somam o total") }
 # Totais de controle (PLANILHA MÃE v10 e Censo)
 ctrl <- mun |> filter(recorte_tipo == "total", periodo == per_padrao[indicador]) |> group_by(indicador) |> summarise(n = sum(numerador), d = sum(denominador))
 chk <- function(id, n, d) stopifnot(ctrl$n[ctrl$indicador == id] == n, ctrl$d[ctrl$indicador == id] == d)
 chk("pct_60", 615328, 3974687); chk("aval_multidimensional", 105409, 615328); chk("c6_otimo_bom", 1463, 1682)
 chk("unipessoal_60", 95576, 373407); chk("analfabetismo_60", 229183, 615328); chk("pretos_pardos_60", 367412, 615328)
+chk("mal_definidas_60", 3419, 64598); chk("obito_domicilio_60", 19664, 64598)
+stopifnot(ctrl$n[ctrl$indicador == "mort_60"] == 64598, ctrl$n[ctrl$indicador == "intern_60"] == 203124)
 
 # ---- Territórios e porte ---------------------------------------------------------------
 popmun <- geral(popw) |> select(cod7, pop_total = total)
@@ -144,14 +150,17 @@ base <- bind_rows(
   agrega(m, "regiao", function(d) sprintf("R%02d", d$regiao_saude)),
   agrega(m, "macro", function(d) paste0("M", d$macro)),
   agrega(m, "uf", function(d) rep("25", nrow(d)))
-) |> mutate(valor = ifelse(denominador > 0, numerador / denominador * 100, NA))
+)
+mult <- sapply(fichas, function(f) if (is.null(f$multiplicador)) 100 else f$multiplicador)
+pct  <- sapply(fichas, function(f) is.null(f$unidade) || f$unidade == "%")
+base <- base |> mutate(valor = ifelse(denominador > 0, numerador / denominador * mult[indicador], NA))
 
 # Selos: instável (indicadores de serviço com menos de 20 eventos no município); soma de pessoas únicas
 base <- base |> mutate(
   instavel = sapply(indicador, function(i) fichas[[i]]$tipo == "servico" && !isFALSE(fichas[[i]]$selo_instavel)) &
              nivel == "municipio" & numerador < 20,
   nota = case_when(indicador == "aval_multidimensional" & nivel != "municipio" ~ "soma dos municípios",
-                   !is.na(valor) & valor > 100 & indicador != "indice_envelhecimento" ~ "acima de 100%: denominador do Censo 2022 desatualizado",
+                   !is.na(valor) & valor > 100 & pct[indicador] ~ "acima de 100%: denominador do Censo 2022 desatualizado",
                    is.na(valor) ~ "não se aplica (denominador zero)",
                    TRUE ~ "")
 )
