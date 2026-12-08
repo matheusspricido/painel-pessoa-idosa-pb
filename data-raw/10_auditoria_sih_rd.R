@@ -53,21 +53,15 @@ executar <- function() {
     stop("Não foi possível ler ", nome)
   }
 
-  registro <- list()
-  partes <- list()
-  for (i in seq_len(nrow(tarefas))) {
+  processar <- function(i) {
     uf <- tarefas$uf[i]
     mes <- tarefas$mes[i]
-    rd <- tryCatch(baixar(uf, mes), error = function(e) { message(conditionMessage(e)); NULL })
-    registro[[i]] <- data.frame(uf, mes, lido = !is.null(rd))
-    saida(bind_rows(registro), "arquivos.csv")
-    # Em modo piloto, encerra cedo se a rota falhar já no primeiro arquivo.
-    if (is.null(rd)) stop("Extração incompleta. Consulte arquivos.csv e o log.")
+    rd <- baixar(uf, mes)
     stopifnot(all(c("MUNIC_RES","MUNIC_MOV","CNES","COD_IDADE","IDADE","IDENT",
                     "DIAG_PRINC","ANO_CMPT","MES_CMPT") %in% names(rd)))
     stopifnot(nrow(rd) > 0, all(as.integer(rd$ANO_CMPT) == ano),
               all(as.integer(rd$MES_CMPT) == mes))
-    partes[[i]] <- rd |>
+    rd |>
       transmute(residencia = as.character(MUNIC_RES), atendimento = as.character(MUNIC_MOV),
                 hospital = as.character(CNES), unidade_idade = as.integer(COD_IDADE),
                 idade = as.integer(IDADE), tipo_aih = as.integer(IDENT),
@@ -79,10 +73,48 @@ executar <- function() {
       count(residencia, atendimento, hospital, faixa,
             icsap = cid_icsap(cid), femur = grepl("^S72", toupper(trimws(cid))), name = "n")
   }
-  x <- bind_rows(partes)
-  tabnet <- read.csv("data-raw/referencia/tabnet_sih_serie.csv", encoding = "UTF-8") |>
-    filter(.data$ano == .env$ano) |>
-    group_by(variante) |>
+  processar_seguro <- function(i) {
+    tryCatch(list(dados = processar(i), erro = NA_character_),
+             error = function(e) list(dados = NULL, erro = conditionMessage(e)))
+  }
+  indices <- seq_len(nrow(tarefas))
+  partes <- if (.Platform$OS.type == "unix" && abrangencia == "Brasil") {
+    parallel::mclapply(indices, processar_seguro, mc.cores = 2L, mc.preschedule = FALSE)
+  } else {
+    lapply(indices, processar_seguro)
+  }
+  tarefas$erro <- vapply(partes, function(p) {
+    if (is.list(p)) p$erro else "O processo de leitura terminou sem retornar dados."
+  }, character(1))
+  tarefas$lido <- is.na(tarefas$erro)
+  saida(tarefas, "arquivos.csv")
+  if (!all(tarefas$lido)) {
+    print(tarefas[!tarefas$lido, ])
+    stop("Extração incompleta. Consulte arquivos.csv e o log.")
+  }
+
+  x <- bind_rows(lapply(partes, "[[", "dados"))
+  municipios <- read.csv("data-raw/referencia/municipios_pb.csv", colClasses = c(cod6 = "character"))
+  stopifnot(length(unique(municipios$cod6)) == 223L)
+  desconhecidos <- x |> filter(!residencia %in% municipios$cod6)
+  saida(desconhecidos |> count(residencia, faixa, wt = n), "residencia_sem_codigo_municipal.csv")
+  validos <- x |> filter(residencia %in% municipios$cod6)
+  tabnet_faixa <- read.csv("data-raw/referencia/tabnet_sih_serie.csv", encoding = "UTF-8") |>
+    filter(.data$ano == .env$ano)
+  resumir_faixa <- function(base) {
+    bind_rows(base |> count(faixa, wt = n, name = "quantidade") |> mutate(variante = "todas"),
+              base |> filter(femur) |> count(faixa, wt = n, name = "quantidade") |> mutate(variante = "femur"))
+  }
+  controle_faixa <- tabnet_faixa |>
+    select(variante, faixa, controle_tabnet = internacoes) |>
+    left_join(resumir_faixa(x), by = c("variante", "faixa")) |>
+    rename(rd_bruto = quantidade) |>
+    left_join(resumir_faixa(validos), by = c("variante", "faixa")) |>
+    rename(rd_municipios = quantidade) |>
+    mutate(diferenca = rd_municipios - controle_tabnet)
+  saida(controle_faixa, "conferencia_por_faixa.csv")
+  print(as.data.frame(controle_faixa))
+  tabnet <- tabnet_faixa |> group_by(variante) |>
     summarise(n = sum(internacoes), .groups = "drop")
   controle <- data.frame(ano, abrangencia, total_rd = sum(x$n),
                          controle_tabnet = tabnet$n[tabnet$variante == "todas"],
@@ -91,13 +123,13 @@ executar <- function() {
   saida(controle, "conferencia_tabnet.csv")
   print(controle)
   if (abrangencia == "Brasil") {
-    stopifnot(controle$total_rd == controle$controle_tabnet,
-              controle$femur_rd == controle$femur_tabnet)
-    saida(x |> group_by(residencia, faixa) |>
+    # Os candidatos sempre ficam no artefato para inspeção. O app não os consome.
+    saida(validos |> group_by(residencia, faixa) |>
             summarise(internacoes = sum(n), icsap = sum(n[icsap]), .groups = "drop"),
-          "icsap_por_municipio_faixa.csv")
-    saida(x |> group_by(residencia, atendimento, hospital) |>
-            summarise(internacoes = sum(n), .groups = "drop"), "fluxo_por_municipio_hospital.csv")
+          "icsap_candidato_por_municipio_faixa.csv")
+    saida(validos |> group_by(residencia, atendimento, hospital) |>
+            summarise(internacoes = sum(n), .groups = "drop"), "fluxo_candidato_por_municipio_hospital.csv")
+    stopifnot(nrow(controle_faixa) == 6L, all(controle_faixa$diferenca == 0L))
   }
 }
 if (sys.nframe() == 0L) executar()
