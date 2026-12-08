@@ -15,6 +15,18 @@ vperfil  <- read.csv("dados/violencia_perfil.csv", colClasses = c(cod = "charact
 ilpi_uf  <- read.csv("dados/ilpi_uf.csv", encoding = "UTF-8")                                             # Censo 2022, SIDRA 9869
 aval_mes_mun <- read.csv("dados/series/aval_multidimensional_siaps_mensal.csv",
                          colClasses = c(codigo = "character"), check.names = FALSE)
+# Conferência dos microdados do SIH com o TabNet (gerada em 08 quando o ICSAP entra)
+conf_sih <- if (file.exists("dados/conferencia_sih.csv")) read.csv("dados/conferencia_sih.csv") else NULL
+texto_conf_sih <- function() {
+  x <- conf_sih
+  paste0("o ICSAP vem dos microdados do SIH (cada internação com seu CID), porque o TabNet não tem a lista oficial. ",
+         "Antes de publicar, o total de internações 60+ dos microdados é comparado com o do TabNet. ",
+         paste0(x$ano, ": ", ifelse(x$diferenca == 0, "igual",
+                paste0(ifelse(x$diferenca > 0, "+", ""), x$diferenca, ifelse(abs(x$diferenca) == 1, " internação (", " internações ("),
+                       formatC(abs(x$diferenca_pct), format = "f", digits = 2, decimal.mark = ","), "%)")), collapse = "; "),
+         ". A regra é aceitar até 0,1% por faixa etária e publicar a diferença; acima disso, o indicador não é atualizado. ",
+         "A diferença provável vem de arquivos reprocessados pelo DATASUS depois da consulta ao TabNet.")
+}
 refbr    <- read.csv("dados/referencia_br.csv", encoding = "UTF-8")
 fluxo    <- read.csv("dados/fluxo.csv", encoding = "UTF-8")                                               # SIH-SUS 2023–2025, região de residência × região do hospital                                       # Brasil e Nordeste, mesma definição
 ger_macro <- read.csv("dados/geriatras_macro.csv", encoding = "UTF-8")                                    # CNES, geriatras no SUS
@@ -369,6 +381,8 @@ server <- function(input, output, session) {
   output$titulo_comp <- renderText(if (eh_servico()) "Comparação com a Paraíba (gráfico de funil)" else "Municípios por região de saúde")
 
   output$alerta <- renderUI({
+    if (identical(ficha()$id, "icsap_60") && !is.null(conf_sih))
+      return(div(class = "alerta-qualidade", strong("Conferência com o TabNet: "), texto_conf_sih()))
     d <- dados_cls(); a <- d[d$recorte & d$alerta != "", ]
     if (!nrow(a)) return(NULL)
     div(class = "alerta-qualidade", strong("Atenção à qualidade do registro: "),
@@ -864,7 +878,8 @@ server <- function(input, output, session) {
       item("Competência", f$competencia),
       item("Recortes disponíveis", if (length(rec)) paste(rotulo_recorte[rec], collapse = ", ") else "nenhum"),
       item("Agregação", f$agregacao), item("Comparação", f$comparacao_texto),
-      item("Cuidados", if (length(f$cuidados)) tags$ul(lapply(f$cuidados, tags$li))))
+      item("Cuidados", if (length(f$cuidados)) tags$ul(lapply(f$cuidados, tags$li))),
+      if (identical(f$id, "icsap_60") && !is.null(conf_sih)) item("Conferência com o TabNet", texto_conf_sih()))
   })
 
   output$rodape <- renderUI(div(class = "rodape",
