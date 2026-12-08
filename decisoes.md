@@ -42,3 +42,7 @@
 | 07/12/2026 | v2.0.1: caixas de informação (tooltips) presas dentro de cada gráfico, para não serem cortadas na borda do cartão; no funil do Painel 2 a caixa mostra o número de casos em vez das pessoas-ano padronizadas | Pedido de Matheus |
 | 07/12/2026 | v2.0.2: caixas de informação desenhadas fora do gráfico (não são cortadas pelo cartão) e sempre do lado com mais espaço | Pedido de Matheus |
 | 07/12/2026 | v2.0.3: linha da projeção da Revisão 2018 retirada do gráfico; a comparação (virada em 2033 na Revisão 2018, antecipada em 3 anos) fica só no texto explicativo | Decisão (Matheus) |
+| 07/12/2026 | **v3.0 — Painel 3 (rede de cuidados e proteção)**, bloco no mesmo site: notificações de violência contra pessoas idosas (SINAN 2022–2024, residência), médicos geriatras no SUS (CNES), idosos em município com EMAD do Melhor em Casa (CNES); quadros de perfil das notificações e de idosos em ILPI (Censo 2022, só UF); série anual 2015–2025 de violência interpessoal e lesão autoprovocada | Decisão (Matheus, "Painel 3"); indicadores por recomendação técnica |
+| 07/12/2026 | Tipo "rede": contado onde está o estabelecimento; comparação por posição na região, sem funil | Recomendação técnica (regra 7) |
+| 07/12/2026 | Violência: indicador de capacidade de notificação, sem bom/ruim; lesão autoprovocada fora do numerador (só no perfil e na série) | Recomendação técnica |
+| 07/12/2026 | Censo SUAS e BPC por município pendentes: as páginas de dados do MDS redirecionam para aviso; AGEVISA depende de ofício | Pendência |
