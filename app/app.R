@@ -13,6 +13,8 @@ proj     <- read.csv("dados/projecao.csv", encoding = "UTF-8")
 causas   <- read.csv("dados/causas.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SIM 2022–2024 e SIH 2023–2025, 60+
 vperfil  <- read.csv("dados/violencia_perfil.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SINAN 2022–2024, 60+
 ilpi_uf  <- read.csv("dados/ilpi_uf.csv", encoding = "UTF-8")                                             # Censo 2022, SIDRA 9869
+aval_mes_mun <- read.csv("dados/series/aval_multidimensional_siaps_mensal.csv",
+                         colClasses = c(codigo = "character"), check.names = FALSE)
 refbr    <- read.csv("dados/referencia_br.csv", encoding = "UTF-8")
 fluxo    <- read.csv("dados/fluxo.csv", encoding = "UTF-8")                                               # SIH-SUS 2023–2025, região de residência × região do hospital                                       # Brasil e Nordeste, mesma definição
 ger_macro <- read.csv("dados/geriatras_macro.csv", encoding = "UTF-8")                                    # CNES, geriatras no SUS
@@ -461,7 +463,11 @@ server <- function(input, output, session) {
   output$nota_evolucao <- renderText({
     if (is.null(ficha()$serie)) return("")
     switch(ficha()$serie,
-      mensal_pb = "Série mensal disponível só para a Paraíba nas fontes atuais. Pessoas únicas em cada mês: a soma dos meses não é o número de pessoas no ano.",
+      mensal_pb = paste(
+        if (!is.null(input$muni) && input$muni != "Nenhum")
+          "Município selecionado, todos os sexos. SIAPS, consulta de 08/12/2026, out/2025 a set/2026."
+        else "Série estadual para este recorte. Fonte: SIAPS, Planilha Mãe v10.",
+        "Cada mês conta pessoas distintas naquele mês. Para medir as pessoas distintas em 12 meses, consulte o total da janela."),
       quadrimestral_pb = "Série do estado por quadrimestre. Para o território ou município selecionado, a última barra mostra o 1º quadrimestre de 2026.",
       anual_viol = "Notificações por 10 mil pessoas de 60+, por residência da vítima, mesma definição para Paraíba, Nordeste e Brasil (SINAN; população: estimativas do Ministério da Saúde). 2025: dados sujeitos à revisão. A comparação mede notificações registradas. Taxas mais baixas são compatíveis com subnotificação, cuja magnitude requer investigação.",
       anual_pb = paste("Série anual da Paraíba. Taxa ajustada: padronização direta pela população de 60+ da Paraíba em 2022 (tira o efeito do envelhecimento ao longo dos anos).",
@@ -470,12 +476,25 @@ server <- function(input, output, session) {
   observe({
     req(!is.null(ficha()$serie)); input$abas
     if (ficha()$serie == "mensal_pb") {
-      sm <- read.csv("dados/series/aval_multidimensional.csv")
-      lab <- paste0(c("jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez")[as.integer(substr(sm$competencia, 6, 7))], "/", substr(sm$competencia, 3, 4))
-      session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha", x = lab,
-        series = list(list(nome = "Pessoas com avaliação no mês", dados = sm$pessoas_mes),
-                      list(nome = "Procedimentos registrados", dados = sm$procedimentos)),
-        marca = list(x = "fev/25", texto = "IVCF-20 no PEC (fev/2025)"), ynome = "Paraíba"))
+      rotulos_meses <- function(competencia) {
+        paste0(c("jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez")[as.integer(substr(competencia, 6, 7))],
+               "/", substr(competencia, 3, 4))
+      }
+      if (!is.null(input$muni) && input$muni != "Nenhum") {
+        cod6 <- substr(muni$cod[match(input$muni, muni$nome)], 1L, 6L)
+        competencias <- grep("^[0-9]{4}-[0-9]{2}$", names(aval_mes_mun), value = TRUE)
+        sm <- aval_mes_mun[aval_mes_mun$codigo == cod6, competencias, drop = FALSE]
+        req(nrow(sm) == 1L)
+        session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha",
+          x = rotulos_meses(competencias), ynome = input$muni,
+          series = list(list(nome = "Pessoas com avaliação no mês", dados = as.integer(unlist(sm))))))
+      } else {
+        sm <- read.csv("dados/series/aval_multidimensional.csv")
+        session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha", x = rotulos_meses(sm$competencia),
+          series = list(list(nome = "Pessoas com avaliação no mês", dados = sm$pessoas_mes),
+                        list(nome = "Procedimentos registrados", dados = sm$procedimentos)),
+          marca = list(x = "fev/25", texto = "IVCF-20 no PEC (fev/2025)"), ynome = "Paraíba"))
+      }
     } else if (ficha()$serie == "anual_viol") {
       sv <- read.csv("dados/series/viol_notif_60.csv", encoding = "UTF-8"); anos <- sort(unique(sv$ano))
       sl <- function(loc, col) sv[[col]][sv$local == loc][match(anos, sv$ano[sv$local == loc])]
