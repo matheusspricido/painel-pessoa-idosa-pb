@@ -40,3 +40,4 @@
 | 07/12/2026 | Taxas ajustadas por idade (padronização indireta, 60–69/70–79/80+, padrão = PB na janela); denominador "pessoas-ano padronizadas" para manter funil e agregação; série com padronização direta pela população 60+ PB 2022 | Recomendação técnica |
 | 07/12/2026 | Painel 2 sem rótulo de bom ou ruim; caixa "fora do esperado" mostra acima e abaixo | Recomendação técnica |
 | 07/12/2026 | v2.0.1: caixas de informação (tooltips) presas dentro de cada gráfico, para não serem cortadas na borda do cartão; no funil do Painel 2 a caixa mostra o número de casos em vez das pessoas-ano padronizadas | Pedido de Matheus |
+| 07/12/2026 | v2.0.2: caixas de informação desenhadas fora do gráfico (não são cortadas pelo cartão) e sempre do lado com mais espaço | Pedido de Matheus |
