@@ -1,0 +1,103 @@
+# Auditoria de AIH reduzidas (RD), sem dependência da publicação.
+# Ano de processamento; residência na PB; 60+; exclui AIH de prorrogação.
+# O anexo da Portaria SAS/MS 221/2008 distingue categorias de subcategorias.
+# https://bvsms.saude.gov.br/bvs/saudelegis/sas/2008/prt0221_17_04_2008.html
+suppressPackageStartupMessages(library(dplyr))
+
+cid_icsap <- function(cid) {
+  cid <- gsub("[^A-Z0-9]", "", toupper(trimws(cid)))
+  categoria <- substr(cid, 1, 3)
+  subcategoria <- substr(cid, 1, 4)
+  entre <- function(letra, numeros) sprintf("%s%02d", letra, numeros)
+  categorias <- c("A36","A37","B26","B06","B05","A95","B16","A19","A18","B77",
+                  "E86","D50","H66","J00","J01","J02","J03","J06","J31","J13","J14",
+                  "J45","J46","J20","J21","J40","J41","J42","J43","J44","J47",
+                  "I10","I11","I20","I50","J81","I69","G45","G46","G40","G41",
+                  "N10","N11","N12","N30","N34","A46","L01","L02","L03","L04",
+                  "L08","N70","N71","N72","N73","N75","N76","O23","A50",
+                  entre("A",33:35),entre("I",0:2),entre("A",51:53),
+                  entre("B",50:54),entre("A",0:9),entre("E",40:46),
+                  entre("E",50:64),entre("I",63:67),entre("K",25:28))
+  subcategorias <- c("G000", paste0("A15",0:9), paste0("A16",0:9), paste0("A17",0:9),
+                      "J153","J154","J158","J159","J181","N390","K920","K921","K922","P350",
+                      as.vector(outer(entre("E",10:14),0:9,paste0)))
+  !is.na(cid) & (categoria %in% categorias | subcategoria %in% subcategorias)
+}
+
+executar <- function() {
+  ano <- as.integer(Sys.getenv("SIH_ANO", "2025"))
+  abrangencia <- Sys.getenv("SIH_ABRANGENCIA", "PB")
+  stopifnot(ano %in% 2023:2025, abrangencia %in% c("PB", "Brasil"))
+  ufs <- if (abrangencia == "PB") "PB" else
+    c("RO","AC","AM","RR","PA","AP","TO","MA","PI","CE","RN","PB","PE","AL",
+      "SE","BA","MG","ES","RJ","SP","PR","SC","RS","MS","MT","GO","DF")
+  tarefas <- expand.grid(uf = ufs, mes = 1:12, stringsAsFactors = FALSE)
+  dir.create("auditoria-sih", showWarnings = FALSE)
+  saida <- function(x, nome) write.csv(x, file.path("auditoria-sih", nome), row.names = FALSE)
+  baixar <- function(uf, mes) {
+    nome <- sprintf("RD%s%02d%02d.dbc", uf, ano %% 100L, mes)
+    arquivo <- tempfile(fileext = ".dbc")
+    on.exit(unlink(arquivo))
+    caminho <- paste0("ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/", nome)
+    for (protocolo in c("ftp", "https")) {
+      status <- system2("curl", c("--fail", "--silent", "--show-error", "--location",
+                                  "--retry", "1", "--connect-timeout", "12", "--max-time", "60",
+                                  "--output", shQuote(arquivo), shQuote(paste0(protocolo, "://", caminho))))
+      if (status == 0L && isTRUE(file.size(arquivo) > 32)) {
+        rd <- tryCatch(read.dbc::read.dbc(arquivo, as.is = TRUE),
+                       error = function(e) { message(nome, ": ", conditionMessage(e)); NULL })
+        if (!is.null(rd)) return(rd)
+      }
+      unlink(arquivo)
+    }
+    stop("Não foi possível ler ", nome)
+  }
+
+  registro <- list()
+  partes <- list()
+  for (i in seq_len(nrow(tarefas))) {
+    uf <- tarefas$uf[i]
+    mes <- tarefas$mes[i]
+    rd <- tryCatch(baixar(uf, mes), error = function(e) { message(conditionMessage(e)); NULL })
+    registro[[i]] <- data.frame(uf, mes, lido = !is.null(rd))
+    saida(bind_rows(registro), "arquivos.csv")
+    # Em modo piloto, encerra cedo se a rota falhar já no primeiro arquivo.
+    if (is.null(rd)) stop("Extração incompleta. Consulte arquivos.csv e o log.")
+    stopifnot(all(c("MUNIC_RES","MUNIC_MOV","CNES","COD_IDADE","IDADE","IDENT",
+                    "DIAG_PRINC","ANO_CMPT","MES_CMPT") %in% names(rd)))
+    stopifnot(nrow(rd) > 0, all(as.integer(rd$ANO_CMPT) == ano),
+              all(as.integer(rd$MES_CMPT) == mes))
+    partes[[i]] <- rd |>
+      transmute(residencia = as.character(MUNIC_RES), atendimento = as.character(MUNIC_MOV),
+                hospital = as.character(CNES), unidade_idade = as.integer(COD_IDADE),
+                idade = as.integer(IDADE), tipo_aih = as.integer(IDENT),
+                cid = as.character(DIAG_PRINC)) |>
+      filter(grepl("^25[0-9]{4}$", residencia), tipo_aih == 1L,
+             (unidade_idade == 4L & idade >= 60L) | unidade_idade == 5L) |>
+      mutate(faixa = case_when(unidade_idade == 5L | idade >= 80L ~ "80+",
+                               idade >= 70L ~ "70–79", TRUE ~ "60–69")) |>
+      count(residencia, atendimento, hospital, faixa,
+            icsap = cid_icsap(cid), femur = grepl("^S72", toupper(trimws(cid))), name = "n")
+  }
+  x <- bind_rows(partes)
+  tabnet <- read.csv("data-raw/referencia/tabnet_sih_serie.csv", encoding = "UTF-8") |>
+    filter(.data$ano == .env$ano) |>
+    group_by(variante) |>
+    summarise(n = sum(internacoes), .groups = "drop")
+  controle <- data.frame(ano, abrangencia, total_rd = sum(x$n),
+                         controle_tabnet = tabnet$n[tabnet$variante == "todas"],
+                         femur_rd = sum(x$n[x$femur]),
+                         femur_tabnet = tabnet$n[tabnet$variante == "femur"])
+  saida(controle, "conferencia_tabnet.csv")
+  print(controle)
+  if (abrangencia == "Brasil") {
+    stopifnot(controle$total_rd == controle$controle_tabnet,
+              controle$femur_rd == controle$femur_tabnet)
+    saida(x |> group_by(residencia, faixa) |>
+            summarise(internacoes = sum(n), icsap = sum(n[icsap]), .groups = "drop"),
+          "icsap_por_municipio_faixa.csv")
+    saida(x |> group_by(residencia, atendimento, hospital) |>
+            summarise(internacoes = sum(n), .groups = "drop"), "fluxo_por_municipio_hospital.csv")
+  }
+}
+if (sys.nframe() == 0L) executar()
