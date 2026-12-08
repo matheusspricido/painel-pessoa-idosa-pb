@@ -134,6 +134,7 @@ chk("unipessoal_60", 95576, 373407); chk("analfabetismo_60", 229183, 615328); ch
 chk("mal_definidas_60", 3419, 64598); chk("obito_domicilio_60", 19664, 64598)
 stopifnot(ctrl$n[ctrl$indicador == "mort_60"] == 64598, ctrl$n[ctrl$indicador == "intern_60"] == 203124)
 stopifnot(ctrl$n[ctrl$indicador == "viol_notif_60"] == 463)
+chk("letalidade_femur_60", 159, 4722)
 
 # ---- Territórios e porte ---------------------------------------------------------------
 popmun <- geral(popw) |> select(cod7, pop_total = total)

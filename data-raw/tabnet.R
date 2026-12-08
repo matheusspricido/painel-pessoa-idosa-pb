@@ -89,10 +89,12 @@ tabnet <- function(def, linha, coluna = "Não ativa", incremento, anos, filtros 
   if (is.na(pre)) stop("TabNet não devolveu tabela (", def, "): ", substr(.tn_limpa(xml_text(h)), 1, 300))
   linhas <- strsplit(pre, "\r?\n")[[1]]
   linhas <- linhas[grepl(";", linhas)]
-  cab <- gsub('"', "", strsplit(linhas[1], ";")[[1]])
-  corpo_l <- lapply(linhas[-1], function(l) gsub('"', "", strsplit(l, ";")[[1]]))
-  corpo_l <- corpo_l[sapply(corpo_l, length) == length(cab)]
-  m <- do.call(rbind, corpo_l)
+  # leitura respeitando aspas (nomes de estabelecimento podem conter ";")
+  tb <- read.table(text = linhas, sep = ";", quote = '"', header = FALSE, colClasses = "character",
+                   comment.char = "", fill = TRUE, strip.white = TRUE)
+  cab <- unlist(tb[1, ]); m <- as.matrix(tb[-1, , drop = FALSE])
+  perdidas <- sum(m[, ncol(m)] == "" | is.na(m[, ncol(m)]))
+  if (perdidas > 0) warning("TabNet: ", perdidas, " linha(s) com colunas faltando em ", def)
   num <- function(x) { x <- gsub("\\.", "", x); x[x %in% c("-", "")] <- "0"; as.numeric(x) }
   out <- data.frame(linha = rep(m[, 1], ncol(m) - 1), coluna = rep(cab[-1], each = nrow(m)),
                     valor = num(as.vector(m[, -1, drop = FALSE])), stringsAsFactors = FALSE)
