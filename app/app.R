@@ -701,7 +701,7 @@ server <- function(input, output, session) {
         "idosos de 80+ não alfabetizados"),
       c(fmt_n(n("unipessoal_60")), pv("unipessoal_60", "dos domicílios com responsável idoso"), "idosos que moram sozinhos (domicílios)"),
       c(fmt_n(n("pretos_pardos_60")), pv("pretos_pardos_60", "dos idosos"), "idosos pretos e pardos"),
-      c(fmt_n(n("aval_multidimensional")), pv("aval_multidimensional", "dos idosos (Censo 2022)"),
+      c(fmt_n(n("aval_multidimensional")), pv("aval_multidimensional", "dos idosos (estimativa 2025)"),
         paste0("pessoas com avaliação multidimensional", if (t$nivel != "municipio") " (soma dos municípios)" else "")),
       c(formatC(av_h / av_m * 100, format = "f", digits = 1, decimal.mark = ","),
         paste0(fmt_v(n("aval_multidimensional", "sexo", "homens", "valor")), " dos homens · ",
