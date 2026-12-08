@@ -46,3 +46,5 @@
 | 07/12/2026 | Tipo "rede": contado onde está o estabelecimento; comparação por posição na região, sem funil | Recomendação técnica (regra 7) |
 | 07/12/2026 | Violência: indicador de capacidade de notificação, sem bom/ruim; lesão autoprovocada fora do numerador (só no perfil e na série) | Recomendação técnica |
 | 07/12/2026 | Censo SUAS e BPC por município pendentes: as páginas de dados do MDS redirecionam para aviso; AGEVISA depende de ofício | Pendência |
+| 07/12/2026 | v3.1: geriatras deixam de ser indicador municipal (220 de 223 municípios com zero) e viram o quadro "Referência em geriatria no SUS" por macrorregião (Macro III: 164 mil idosos, nenhum geriatra no SUS no CNES) | Decisão (Matheus), por recomendação técnica |
+| 07/12/2026 | v3.1: violência com comparação Brasil e Nordeste (mesma definição: SINAN, vítima 60+, residência, sem autoprovocada): 2022–2024 PB 2,4 · NE 9,5 · BR 9,7 por 10 mil/ano; série 2015–2025 com as três linhas; PB conferida entre base estadual e nacional | Pedido de Matheus |
