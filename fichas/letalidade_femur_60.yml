@@ -1,0 +1,27 @@
+id: letalidade_femur_60
+bloco: Internações e mortalidade
+ordem: 16
+nome_curto: "Óbito hospitalar por fratura de fêmur"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+nome: "Proporção de internações SUS por fratura de fêmur de pessoas com 60 anos ou mais que terminaram em óbito no hospital"
+painel: 2
+tipo: servico
+unidade: "%"
+multiplicador: 100
+fonte_curta: "SIH-SUS"
+eixo_x: "Internações por fratura de fêmur"
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Parte das internações SUS de residentes 60+ por fratura de fêmur que terminaram em óbito durante a internação. Marcador da qualidade e da rapidez do cuidado ao idoso com fratura (cirurgia em tempo oportuno, complicações)."
+formula: "óbitos hospitalares ÷ internações por fratura de fêmur × 100"
+numerador: "Óbitos (AIH com saída por óbito) de residentes 60+ com diagnóstico principal 'Fratura do fêmur' (Lista Morb CID-10, S72), processadas de jan/2023 a dez/2025."
+denominador: "Internações de residentes 60+ por fratura de fêmur no mesmo período."
+fonte_numerador: "SIH-SUS/DATASUS, TabNet (sih/cnv/nrpb), incremento Óbitos, Lista Morb CID-10 = Fratura do fêmur."
+fonte_denominador: "SIH-SUS/DATASUS, TabNet (sih/cnv/nrpb), incremento Internações, mesma seleção."
+competencia: "2023–2025 (ano de processamento)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos óbitos ÷ soma das internações."
+comparacao_texto: "Funil contra a Paraíba. Sem rótulo de bom ou ruim: depende também de idade, gravidade e de transferências entre hospitais."
+cuidados: "Só óbitos no hospital (não inclui óbitos após a alta). Uma fratura pode gerar mais de uma AIH (transferência), o que reduz a proporção. Números pequenos por município: leia pela região."
