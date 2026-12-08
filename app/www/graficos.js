@@ -1,3 +1,14 @@
+// Caixinha de informação: desenhada fora do gráfico (não é cortada pelo cartão) e sempre do lado com mais espaço
+const TT = {
+  appendToBody: true,
+  position: function (pt, params, dom, rect, size) {
+    const el = size.viewSize, c = size.contentSize, m = 14;
+    let x = pt[0] < el[0] / 2 ? pt[0] + m : pt[0] - c[0] - m;
+    let y = pt[1] - c[1] / 2;
+    y = Math.max(-c[1] / 2, Math.min(y, el[1] - c[1] / 2));
+    return [x, y];
+  }
+};
 // Parâmetros do link capturados ao carregar a página, antes de qualquer reescrita do endereço
 const PARAM_INICIAIS = (function () {
   const q = { lido: '1' };
@@ -60,7 +71,7 @@ const PARAM_INICIAIS = (function () {
     if (m.malha && !mapaRegistrado) { echarts.registerMap('PB', m.malha); mapaRegistrado = true; }
     const g = grafico(m.id); if (!g) return;
     g.setOption({
-      tooltip: { confine: true, trigger: 'item', formatter: p => p.data ?
+      tooltip: { ...TT, trigger: 'item', formatter: p => p.data ?
         `<b>${p.data.nome}</b><br>${p.data.reg}<br>${(p.data.value === null || p.data.value === undefined) ? 'não se aplica' : fmt(p.data.value, m.unidade)} (${p.data.num} de ${p.data.den})` +
         (p.data.alerta ? `<br><span style="color:#B5562A">⚠ ${p.data.alerta}</span>` : '') +
         '<br><small>Clique para selecionar</small>' : '' },
@@ -91,7 +102,7 @@ const PARAM_INICIAIS = (function () {
         symbolSize: p.destaque ? 16 : 8,
         itemStyle: { opacity: p.recorte ? 0.9 : 0.15, borderColor: '#1F2A30', borderWidth: p.destaque ? 2 : 0 } })) }));
     g.setOption({
-      tooltip: { confine: true, trigger: 'item', formatter: p => `<b>${p.data.nome}</b><br>${fmt(p.data.value[1], m.unidade)} ${m.unidade === '%' ? '' : m.unidade}<br>` +
+      tooltip: { ...TT, trigger: 'item', formatter: p => `<b>${p.data.nome}</b><br>${fmt(p.data.value[1], m.unidade)} ${m.unidade === '%' ? '' : m.unidade}<br>` +
         (m.rot_n ? `${fmtN(p.data.n)} ${m.rot_n}` : `${m.xnome_curto}: ${fmtN(p.data.value[0])}`) + `<br><span style="color:#55626A">${p.data.classe}</span>` },
       legend: { bottom: 0, itemWidth: 10, textStyle: { fontSize: 11 }, data: m.classes.map(c => c.nome) },
       grid: { left: 55, right: 40, top: 28, bottom: 80 },
@@ -117,7 +128,7 @@ const PARAM_INICIAIS = (function () {
       itemStyle: { color: '#2F7895', opacity: p.recorte ? 0.85 : 0.15, borderColor: '#1F2A30', borderWidth: p.destaque ? 2 : 0 } }));
     const regs = m.valor_regiao.map((v, i) => ({ value: [i, v], nome_reg: m.regioes[i] }));
     g.setOption({
-      tooltip: { confine: true, trigger: 'item', formatter: p => p.data.nome ?
+      tooltip: { ...TT, trigger: 'item', formatter: p => p.data.nome ?
         `<b>${p.data.nome}</b><br>${p.data.reg}<br>${fmt(p.data.value[1], m.unidade)}<br><small>Clique para selecionar</small>` :
         `<b>${p.data.nome_reg}</b><br>valor da região: ${fmt(p.data.value[1], m.unidade)}` },
       grid: { left: 50, right: 16, top: 28, bottom: 70 },
@@ -156,7 +167,7 @@ function desenhaEvolucao(m, tentativa) {
     : { type: 'bar', name: s.nome, stack: 'total', data: s.dados, itemStyle: { color: s.cor }, barMaxWidth: 46,
         label: { show: true, formatter: p => p.value >= 6 ? p.value.toLocaleString('pt-BR') + '%' : '', color: '#fff', fontSize: 10 } });
   g.setOption({
-    tooltip: { confine: true, trigger: 'axis', valueFormatter: v => m.tipo === 'linha' ? fmtN(v) : (v == null ? '' : v.toLocaleString('pt-BR') + '%') },
+    tooltip: { ...TT, trigger: 'axis', valueFormatter: v => m.tipo === 'linha' ? fmtN(v) : (v == null ? '' : v.toLocaleString('pt-BR') + '%') },
     legend: { bottom: 0, textStyle: { fontSize: 11 } },
     grid: { left: 60, right: 20, top: 24, bottom: 60 },
     xAxis: { type: 'category', data: m.x, axisLabel: { fontSize: 10, interval: (m.tipo === 'linha' && m.x.length > 20) ? 2 : 0 } },
@@ -178,7 +189,7 @@ function desenhaProjecao(tentativa) {
   const anos = m.anos.map(String), iH = m.anos.indexOf(m.hoje), iV = m.anos.indexOf(m.virada), iV18 = m.anos.indexOf(m.virada18);
   const f1 = v => v == null ? '' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const base = (nomeY, fmtY) => ({
-    tooltip: { confine: true, trigger: 'axis', valueFormatter: v => f1(v) + fmtY },
+    tooltip: { ...TT, trigger: 'axis', valueFormatter: v => f1(v) + fmtY },
     legend: { bottom: 0, textStyle: { fontSize: 11 } },
     grid: { left: 52, right: 24, top: 28, bottom: e1.clientWidth < 500 ? 84 : 58 },
     xAxis: { type: 'category', data: anos, boundaryGap: false, axisLabel: { interval: 9, fontSize: 11 } },
