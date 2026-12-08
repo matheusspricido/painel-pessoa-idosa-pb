@@ -1,0 +1,27 @@
+id: geriatras_sus
+bloco: Rede de cuidados e proteção
+ordem: 21
+nome_curto: "Médicos geriatras que atendem no SUS"
+recortes: []
+comparacao: posicao
+comparar_porte: true
+nome: "Vínculos de médico geriatra que atendem no SUS por 100 mil pessoas de 60 anos ou mais"
+painel: 3
+tipo: rede
+unidade: "por 100 mil"
+multiplicador: 100000
+fonte_curta: "CNES; MS"
+rotulo_contagem: "vínculos de médico geriatra no SUS"
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Vínculos de profissionais com ocupação 'médico geriatra' em estabelecimentos que atendem no SUS, no município do estabelecimento, por 100 mil pessoas de 60+ do território."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "Vínculos de médico geriatra (CBO) com 'atende no SUS = sim' no CNES, por município do estabelecimento, competência mais recente."
+denominador: "População de 60+ em 2025 (estimativas do Ministério da Saúde)."
+fonte_numerador: "CNES/DATASUS, TabNet (cnes/cnv/prid02pb), Ocupações em geral = Médico geriatra."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde 2025."
+competencia: "CNES, competência mais recente (out/2026)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores."
+comparacao_texto: "Posição por região de saúde. O serviço fica onde está o estabelecimento e atende moradores de outros municípios: leia pela região e pela macro."
+cuidados: "Conta vínculos, não pessoas (um geriatra com dois vínculos conta duas vezes). Não inclui clínicos e médicos de família que cuidam de idosos."

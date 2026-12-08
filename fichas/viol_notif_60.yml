@@ -1,0 +1,29 @@
+id: viol_notif_60
+bloco: Rede de cuidados e proteção
+ordem: 20
+nome_curto: "Notificações de violência contra pessoas idosas"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+nome: "Notificações de violência interpessoal contra pessoas com 60 anos ou mais por 10 mil pessoas de 60+ por ano"
+painel: 3
+tipo: servico
+unidade: "por 10 mil"
+multiplicador: 10000
+fonte_curta: "SINAN; MS"
+eixo_x: "Pessoas-ano de 60+"
+rotulo_contagem: "notificações em 2022–2024"
+serie: anual_viol
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Notificações de violência interpessoal (física, psicológica, negligência, financeira, sexual e outras) contra residentes de 60+, por 10 mil pessoas de 60+ por ano. Mede a capacidade de identificar e notificar, não a ocorrência real da violência."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "Notificações do SINAN (violência interpessoal/autoprovocada) com vítima de 60 anos ou mais, menos as de lesão autoprovocada, por município de residência, 2022–2024."
+denominador: "Pessoas-ano de 60+ (estimativas do Ministério da Saúde 2022, 2023 e 2024)."
+fonte_numerador: "SINAN/DATASUS, TabNet (sinannet/cnv/violepb); 2022–2024 consolidados, 2025 sujeito à revisão."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo 2000–2025."
+competencia: "2022–2024 (média anual)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores."
+comparacao_texto: "Funil contra a Paraíba. Acima ou abaixo do esperado indica diferença de notificação, não de violência. Sem rótulo de bom ou ruim."
+cuidados: "Subnotificação grande: 102 dos 223 municípios não notificaram nenhum caso em 3 anos. Valor alto pode ser rede que identifica e notifica melhor. Lesões autoprovocadas ficam fora (aparecem no perfil e na série)."
