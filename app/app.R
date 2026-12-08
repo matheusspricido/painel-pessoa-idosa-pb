@@ -159,7 +159,7 @@ ui <- page_navbar(
         card(card_header("Pessoas com 60 anos ou mais na população (%)"), div(id = "proj_pct", class = "graf")),
         card(card_header("Índice de envelhecimento: idosos para cada 100 crianças"), div(id = "proj_ie", class = "graf"))),
       tags$small(class = "text-muted d-block mb-3",
-        "Fonte: IBGE, Projeções da População, Revisão 2024 (2000–2070) e Revisão 2018 (SIDRA, tabela 7358). Idosos = 60 anos ou mais; crianças = 0 a 14 anos. ",
+        "Fonte: IBGE, Projeções da População, Revisão 2024 (2000–2070); Revisão 2018 citada no texto (SIDRA, tabela 7358). Idosos = 60 anos ou mais; crianças = 0 a 14 anos. ",
         "A projeção se refere a 1º de julho de cada ano e inclui ajustes metodológicos do IBGE; por isso seus valores não coincidem exatamente com os do Censo 2022 usados nos cartões acima."),
       uiOutput("rodape_vg")
     )
@@ -678,14 +678,13 @@ server <- function(input, output, session) {
         " (", fmt_n(pico$pop_total), " pessoas) e depois diminuir, enquanto o número de idosos continua crescendo.")),
       tags$p(class = "vg-texto text-muted", paste0(
         "Na projeção anterior do IBGE (Revisão 2018), a virada da Paraíba seria em ", v_18,
-        ". A Revisão 2024, refeita com o Censo 2022, antecipou a virada em ", v_18 - v_pb, " anos (linha tracejada clara no gráfico).")))
+        ". A Revisão 2024, refeita com o Censo 2022, antecipou a virada em ", v_18 - v_pb, " anos.")))
   })
   serie <- function(loc, campo) lapply(pp(loc)[[campo]], function(v) if (is.na(v)) NULL else v)
   session$sendCustomMessage("projecao", list(
-    anos = pj$ano, hoje = ano_hoje, virada = v_pb, virada18 = v_18,
+    anos = pj$ano, hoje = ano_hoje, virada = v_pb,
     pct = list(pb = serie("Paraíba", "pct_60"), ne = serie("Nordeste", "pct_60"), br = serie("Brasil", "pct_60")),
-    ie = list(pb = serie("Paraíba", "ie60"), ne = serie("Nordeste", "ie60"), br = serie("Brasil", "ie60"),
-              pb18 = serie("Paraíba", "ie60_rev2018"))))
+    ie = list(pb = serie("Paraíba", "ie60"), ne = serie("Nordeste", "ie60"), br = serie("Brasil", "ie60"))))
 
   output$rodape_vg <- renderUI(div(class = "rodape",
     paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, ". "),
