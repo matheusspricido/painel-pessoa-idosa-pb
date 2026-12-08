@@ -41,3 +41,4 @@
 | 07/12/2026 | Painel 2 sem rótulo de bom ou ruim; caixa "fora do esperado" mostra acima e abaixo | Recomendação técnica |
 | 07/12/2026 | v2.0.1: caixas de informação (tooltips) presas dentro de cada gráfico, para não serem cortadas na borda do cartão; no funil do Painel 2 a caixa mostra o número de casos em vez das pessoas-ano padronizadas | Pedido de Matheus |
 | 07/12/2026 | v2.0.2: caixas de informação desenhadas fora do gráfico (não são cortadas pelo cartão) e sempre do lado com mais espaço | Pedido de Matheus |
+| 07/12/2026 | v2.0.3: linha da projeção da Revisão 2018 retirada do gráfico; a comparação (virada em 2033 na Revisão 2018, antecipada em 3 anos) fica só no texto explicativo | Decisão (Matheus) |
