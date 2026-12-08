@@ -14,6 +14,7 @@ alf    <- read.csv("data-raw/referencia/censo_alf.csv", colClasses = c(cod7 = "c
 cor    <- read.csv("data-raw/referencia/censo_cor.csv", colClasses = c(cod7 = "character"))
 dom    <- read.csv("data-raw/referencia/censo_dom.csv", colClasses = c(cod7 = "character"))
 p2     <- read.csv("data-raw/intermediario/painel2.csv", colClasses = c(cod7 = "character"))   # 08_painel2_indicadores.R
+p3     <- read.csv("data-raw/intermediario/painel3.csv", colClasses = c(cod7 = "character"))   # 09_painel3_rede_protecao.R
 aval   <- read.csv("data-raw/intermediario/aval_multidimensional.csv", colClasses = c(cod7 = "character", cod6 = "character"))
 c6     <- read.csv("data-raw/entrada/v10_5A_c6_q1_2026.csv", colClasses = c(cod6 = "character")) |>
   inner_join(mestra[, c("cod6", "cod7")], by = "cod6")
@@ -92,6 +93,7 @@ L[[length(L) + 1]] <- linha("c6_otimo_bom", c6, c6$otimo + c6$bom, c6$equipes)
 
 # Painel 2 (SIM e SIH, calculado em 08_painel2_indicadores.R): total e sexo
 L[[length(L) + 1]] <- as_tibble(p2)
+L[[length(L) + 1]] <- as_tibble(p3)
 
 mun <- bind_rows(L)
 # Período: o padrão de cada indicador vem da ficha (periodos[1]); a avaliação multidimensional tem também a janela anterior
@@ -125,6 +127,7 @@ chk("pct_60", 615328, 3974687); chk("aval_multidimensional", 105409, 615328); ch
 chk("unipessoal_60", 95576, 373407); chk("analfabetismo_60", 229183, 615328); chk("pretos_pardos_60", 367412, 615328)
 chk("mal_definidas_60", 3419, 64598); chk("obito_domicilio_60", 19664, 64598)
 stopifnot(ctrl$n[ctrl$indicador == "mort_60"] == 64598, ctrl$n[ctrl$indicador == "intern_60"] == 203124)
+stopifnot(ctrl$n[ctrl$indicador == "viol_notif_60"] == 463)
 
 # ---- Territórios e porte ---------------------------------------------------------------
 popmun <- geral(popw) |> select(cod7, pop_total = total)
