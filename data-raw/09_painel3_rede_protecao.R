@@ -48,6 +48,19 @@ extrai <- function() {
   log_q("SINAN série PB")
   o$viol_serie <- tabnet("sinannet/cnv/violepb", "Ano da Notific", "Lesão Autoprov", "Freqüência", SERIE, FX) |>
     transmute(ano = as.integer(linha), autoprov = coluna, n = valor)
+  # Brasil e Nordeste (mesma definição: vítima de 60+, por residência) para comparação
+  log_q("SINAN série Brasil e Nordeste")
+  o$viol_serie_br <- bind_rows(
+    tabnet("sinannet/cnv/violebr", "Ano da Notific", "Lesão Autoprov", "Freqüência", SERIE, FX) |> mutate(local = "Brasil"),
+    tabnet("sinannet/cnv/violebr", "Ano da Notific", "Lesão Autoprov", "Freqüência", SERIE,
+           c(FX, list("Região de residência" = "2 Região Nordeste"))) |> mutate(local = "Nordeste"),
+    tabnet("sinannet/cnv/violebr", "Ano da Notific", "Lesão Autoprov", "Freqüência", SERIE,
+           c(FX, list("UF de residência" = "Paraíba"))) |> mutate(local = "Paraíba (base nacional)")) |>
+    transmute(local, ano = as.integer(linha), autoprov = coluna, n = valor)
+  log_q("População 60+ por região")
+  o$pop_regiao <- tabnet("ibge/cnv/popsvs2024br", "Ano", "Região", "População residente", SERIE,
+                         list("Faixa Etária 1" = c("60 a 69 anos", "70 a 79 anos", "80 anos e mais"))) |>
+    transmute(ano = as.integer(linha), regiao = coluna, pop = valor)
   # --- CNES ---
   log_q("CNES geriatras", comp)
   o$geriatras <- tabnet("cnes/cnv/prid02pb", "Município", "Atende no SUS", "Quantidade", comp,
@@ -68,7 +81,7 @@ extrai <- function() {
   o
 }
 
-arqs <- c("cnes_comp", "viol", "perfil", "viol_tot", "viol_serie", "geriatras", "emad", "ilpi", "pop60_uf")
+arqs <- c("cnes_comp", "viol", "perfil", "viol_tot", "viol_serie", "viol_serie_br", "pop_regiao", "geriatras", "emad", "ilpi", "pop60_uf")
 x <- tryCatch(extrai(), error = function(e) { message("Extração do Painel 3 falhou: ", conditionMessage(e)); NULL })
 if (is.null(x)) {
   f <- paste0(REF, "p3_", arqs, ".csv"); stopifnot("Sem fonte e sem extração anterior" = all(file.exists(f)))
@@ -102,10 +115,9 @@ lin <- function(id, cod6, num, den, rt = "total", rv = "total")
 P <- bind_rows(
   lin("viol_notif_60", vtot$cod6, vtot$n, vtot$py),
   lin("viol_notif_60", vs$cod6, vs$n, vs$py, "sexo", vs$sexo),
-  p60_25 |> left_join(ger, by = "cod6") |> mutate(g = coalesce(g, 0)) |> with(lin("geriatras_sus", cod6, g, p)),
   p60_25 |> left_join(em, by = "cod6") |> mutate(tem = coalesce(e, 0) > 0) |> with(lin("melhor_em_casa_60", cod6, ifelse(tem, p, 0), p))
 ) |> left_join(mestra[, c("cod6", "cod7")], by = "cod6") |> select(-cod6) |> relocate(cod7, .after = indicador)
-stopifnot(n_distinct(P$cod7[P$indicador == "geriatras_sus"]) == 223, !anyNA(P$cod7))
+stopifnot(n_distinct(P$cod7[P$indicador == "melhor_em_casa_60"]) == 223, !anyNA(P$cod7))
 write.csv(P, "data-raw/intermediario/painel3.csv", row.names = FALSE)
 print(P |> filter(recorte_tipo == "total") |> group_by(indicador) |> summarise(n = sum(numerador), d = sum(denominador), com = sum(numerador > 0)) |> as.data.frame())
 cat("EMAD (I+II) na PB:", sum(em$e), "em", nrow(em), "municípios; geriatras SUS:", sum(ger$g), "em", sum(ger$g > 0), "municípios; CNES", comp, "\n")
@@ -123,11 +135,34 @@ print(perfil |> filter(nivel == "uf") |> as.data.frame())
 
 # ---- Série PB: notificações de violência interpessoal e autoprovocada 60+ por 10 mil ----
 ps <- read.csv(paste0(REF, "tabnet_pop_serie.csv")) |> group_by(ano) |> summarise(pop = sum(pop))
-sv <- x$viol_serie |> group_by(ano) |> summarise(todas = sum(n), autoprov = sum(n[autoprov == "Sim"])) |>
-  mutate(interpessoal = todas - autoprov) |> inner_join(ps, by = "ano") |>
+conta <- function(d) d |> group_by(local, ano) |> summarise(todas = sum(n), autoprov = sum(n[autoprov == "Sim"]), .groups = "drop") |>
+  mutate(interpessoal = todas - autoprov)
+pr <- x$pop_regiao |> filter(!grepl("Ignorado|Total", regiao))
+popl <- bind_rows(ps |> mutate(local = "Paraíba"),
+                  pr |> group_by(ano) |> summarise(pop = sum(pop)) |> mutate(local = "Brasil"),
+                  pr |> filter(grepl("Nordeste", regiao)) |> group_by(ano) |> summarise(pop = sum(pop)) |> mutate(local = "Nordeste"))
+sv <- bind_rows(conta(x$viol_serie |> mutate(local = "Paraíba")), conta(x$viol_serie_br |> filter(local != "Paraíba (base nacional)"))) |>
+  inner_join(popl, by = c("local", "ano")) |>
   mutate(taxa_interpessoal = round(interpessoal / pop * 1e4, 2), taxa_autoprov = round(autoprov / pop * 1e4, 2),
          situacao = ifelse(ano >= 2025, "preliminar", "definitivo"))
-write.csv(sv, "app/dados/series/viol_notif_60.csv", row.names = FALSE); print(sv)
+# a Paraíba na base nacional deve bater com a base estadual
+pbn <- conta(x$viol_serie_br |> filter(local == "Paraíba (base nacional)"))
+dif <- sv |> filter(local == "Paraíba") |> inner_join(pbn, by = "ano") |> mutate(d = abs(todas.x - todas.y))
+cat("Diferença PB base estadual × nacional (notificações/ano):", paste(dif$ano, dif$d, collapse = "; "), "\n")
+stopifnot(all(dif$d[dif$ano %in% as.integer(JAN_VIOL)] <= 5))
+stopifnot(all(popl |> filter(ano %in% as.integer(SERIE)) |> count(ano) |> pull(n) == 3))
+write.csv(sv, "app/dados/series/viol_notif_60.csv", row.names = FALSE); print(sv |> filter(ano >= 2022) |> as.data.frame())
+# referência para os cartões: taxa da janela 2022–2024
+ref <- sv |> filter(ano %in% as.integer(JAN_VIOL), local != "Paraíba") |> group_by(local) |>
+  summarise(valor = round(sum(interpessoal) / sum(pop) * 1e4, 2)) |> mutate(indicador = "viol_notif_60", periodo = "2022–2024")
+write.csv(ref, "app/dados/referencia_br.csv", row.names = FALSE, fileEncoding = "UTF-8"); print(ref)
+
+# ---- Referência em geriatria no SUS por macrorregião (quadro, não indicador) ----
+gm <- mestra |> select(cod6, municipio, macro) |> left_join(p60_25, by = "cod6") |> left_join(ger, by = "cod6") |> mutate(g = coalesce(g, 0))
+write.csv(gm |> group_by(macro) |> summarise(geriatras = sum(g), idosos = sum(p),
+                                             municipios = paste(sprintf("%s (%d)", municipio[g > 0], g[g > 0]), collapse = "; ")),
+          "app/dados/geriatras_macro.csv", row.names = FALSE, fileEncoding = "UTF-8")
+print(read.csv("app/dados/geriatras_macro.csv"))
 
 # ---- ILPI (Censo 2022), Brasil / Nordeste / Paraíba ----
 il <- x$ilpi |> group_by(local) |> summarise(moradores = sum(n[grupo == "Total"]), idosos = sum(n[grupo != "Total"])) |>
