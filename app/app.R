@@ -49,7 +49,7 @@ escolhas_terr <- list(
   "Regiões de saúde" = setNames(paste0("regiao:", regioes$cod), regioes$nome),
   "Municípios" = setNames(paste0("municipio:", muni$cod[order(muni$nome)]), sort(muni$nome)))
 
-fmt_n <- function(x) formatC(x, format = "d", big.mark = ".")
+fmt_n <- function(x) formatC(x, format = "d", big.mark = ".", decimal.mark = ",")
 fmt_v <- function(x, u = "%", d = 1) ifelse(is.na(x), "não se aplica",
   paste0(formatC(x, format = "f", digits = d, decimal.mark = ","),
          if (u == "%") "%" else if (u %in% c("", "por 100")) "" else paste0(" ", u)))
@@ -463,7 +463,7 @@ server <- function(input, output, session) {
     switch(ficha()$serie,
       mensal_pb = "Série mensal disponível só para a Paraíba nas fontes atuais. Pessoas únicas em cada mês: a soma dos meses não é o número de pessoas no ano.",
       quadrimestral_pb = "Série do estado por quadrimestre. Para o território ou município selecionado, a última barra mostra o 1º quadrimestre de 2026.",
-      anual_viol = "Notificações por 10 mil pessoas de 60+, por residência da vítima, mesma definição para Paraíba, Nordeste e Brasil (SINAN; população: estimativas do Ministério da Saúde). 2025: dados sujeitos à revisão. Diferenças refletem sobretudo quanto cada lugar notifica, não necessariamente quanta violência ocorre.",
+      anual_viol = "Notificações por 10 mil pessoas de 60+, por residência da vítima, mesma definição para Paraíba, Nordeste e Brasil (SINAN; população: estimativas do Ministério da Saúde). 2025: dados sujeitos à revisão. A comparação mede notificações registradas. Taxas mais baixas são compatíveis com subnotificação, cuja magnitude requer investigação.",
       anual_pb = paste("Série anual da Paraíba. Taxa ajustada: padronização direta pela população de 60+ da Paraíba em 2022 (tira o efeito do envelhecimento ao longo dos anos).",
                        "Denominador: estimativas do Ministério da Saúde do próprio ano.", if (startsWith(input$ind, "mort")) "2025: SIM preliminar." else "Ano de processamento da AIH."))
   })
@@ -665,21 +665,21 @@ server <- function(input, output, session) {
     quadro_geriatria <- function() {
       mac <- if (t$nivel %in% c("municipio", "regiao", "macro")) i$macro else NA
       x <- ger_macro[order(ger_macro$macro), ]; nomes <- c(I = "Macro I – João Pessoa", II = "Macro II – Campina Grande", III = "Macro III – Sertão/Alto Sertão")
-      div(class = "cx", tags$h6(paste0("Referência em geriatria no SUS (", sum(x$geriatras), " geriatras)")),
+      div(class = "cx", tags$h6(paste0("Geriatria no SUS (", sum(x$geriatras), " vínculos no CNES)")),
         lapply(seq_len(nrow(x)), function(k) {
           dest <- !is.na(mac) && x$macro[k] == mac
           div(style = paste0("padding:6px 8px;border-radius:6px;margin:4px 0;", if (dest) "background:#FFF4E3;border:1px solid #F2A541" else "background:#F6F8F9"),
             div(style = "display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;color:var(--pa-tinta)",
-                span(nomes[[x$macro[k]]]), span(style = "white-space:nowrap;margin-left:8px", if (x$geriatras[k] == 0) "nenhum geriatra" else paste(x$geriatras[k], "geriatras"))),
+                span(nomes[[x$macro[k]]]), span(style = "white-space:nowrap;margin-left:8px", if (x$geriatras[k] == 0) "0 vínculos" else paste(x$geriatras[k], "vínculos"))),
             div(style = "font-size:.76rem;color:#55626A",
                 paste0(fmt_n(x$idosos[k]), " idosos · ",
-                       if (x$geriatras[k] == 0) "sem geriatra no SUS cadastrado no CNES" else paste0("1 geriatra para ", fmt_n(round(x$idosos[k] / x$geriatras[k])), " idosos"),
+                       if (x$geriatras[k] == 0) "sem vínculo identificado para o CBO médico geriatra" else paste0("1 vínculo para ", fmt_n(round(x$idosos[k] / x$geriatras[k])), " idosos"),
                        if (nzchar(x$municipios[k])) paste0(" · ", x$municipios[k]) else "")),
             if (dest) div(style = "font-size:.72rem;color:#8A5A12", paste0("Macro de ", t$nome)))
         }),
         div(class = "c", style = "font-size:.72rem;color:#55626A;margin-top:6px",
             paste0("Vínculos de médico geriatra (CBO) em estabelecimentos que atendem no SUS, CNES ", jsonlite::fromJSON("dados/competencias_p3.json")$cnes,
-                   "; idosos em 2025 (estimativas do Ministério da Saúde). Não inclui clínicos e médicos de família que cuidam de idosos; confirmar com a regulação.")))
+                   "; idosos em 2025 (estimativas do Ministério da Saúde). A oferta assistencial e as referências regionais devem ser confirmadas com a regulação.")))
     }
     quadro_ilpi <- function() {
       x <- ilpi_uf[match(c("Paraíba", "Nordeste", "Brasil"), ilpi_uf$local), ]
