@@ -416,7 +416,7 @@ server <- function(input, output, session) {
       classes <- lapply(names(cores_classe), function(cl) {
         s <- d[d$classe == cl, ]
         list(nome = cl, cor = cores_classe[[cl]], pontos = lapply(seq_len(nrow(s)), function(i) list(
-          x = s$denominador[i], y = round(s$valor[i], 1), nome = s$nome[i],
+          x = s$denominador[i], y = round(s$valor[i], 1), nome = s$nome[i], n = s$numerador[i],
           recorte = s$recorte[i], destaque = dest != "Nenhum" && s$nome[i] == dest)))
       })
       ns <- unique(round(exp(seq(log(max(1, min(d$denominador) * 0.8)), log(max(d$denominador) * 1.05), length.out = 120))))
@@ -426,7 +426,7 @@ server <- function(input, output, session) {
       session$sendCustomMessage("funil", list(
         id = "funil", p0 = round(pp * M, 1), classes = classes, unidade = u(),
         xmin = max(1, 10^floor(log10(min(d$denominador)))), xmax = 10^ceiling(log10(max(d$denominador))),
-        xnome = paste(rotulo_x(input$ind), "(escala log)"), xnome_curto = rotulo_x(input$ind),
+        xnome = paste(rotulo_x(input$ind), "(escala log)"), xnome_curto = rotulo_x(input$ind), rot_n = ficha()$rotulo_contagem,
         lim95sup = lim(1.96, 1), lim95inf = lim(1.96, -1), lim998sup = lim(3.09, 1), lim998inf = lim(3.09, -1),
         nota = if (ph > 1) "Limites alargados: os municípios registram de formas muito diferentes" else "Limites do acaso"))
     } else {
