@@ -40,7 +40,12 @@ recortes_nao_permitidos:
 agregacao: >
   Região, macro e Paraíba = soma dos numeradores municipais ÷ soma dos denominadores.
   É uma soma de pessoas únicas por município: uma pessoa registrada em dois
-  municípios conta duas vezes. Total da PB = 105.409 (soma dos municípios).
+  municípios conta duas vezes. A referência comparável usada no painel é 105.409
+  (soma municipal da extração de 22/10/2026). Para a mesma janela, o SIAPS
+  retornou 105.194 diretamente para a Paraíba em 08/12/2026, sem quebra por
+  município ou equipe. A diferença entre extrações é de 215 pessoas e pode
+  refletir tanto a agregação quanto revisões da base. As duas contagens
+  correspondem a 15,5% com a estimativa populacional de 2025.
 comparacao_texto: >
   Gráfico de funil contra a proporção da Paraíba, com limites de 95% e 99,8%.
   Fora dos limites indica diferença maior do que o acaso explicaria, não qualidade.
