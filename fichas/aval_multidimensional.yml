@@ -43,8 +43,9 @@ agregacao: >
   municípios conta duas vezes. A referência comparável usada no painel é 105.409
   (soma municipal da extração de 22/10/2026). Para a mesma janela, o SIAPS
   retornou 105.194 diretamente para a Paraíba em 08/12/2026, sem quebra por
-  município ou equipe. A diferença entre extrações é de 215 pessoas e pode
-  refletir tanto a agregação quanto revisões da base. As duas contagens
+  município ou equipe. Na mesma consulta de 08/12/2026, a soma dos 223 municípios
+  foi 105.395, 201 a mais que o número estadual direto. A soma municipal anterior
+  era 105.409, 14 a mais que a soma municipal atualizada. As três contagens
   correspondem a 15,5% com a estimativa populacional de 2025.
 comparacao_texto: >
   Gráfico de funil contra a proporção da Paraíba, com limites de 95% e 99,8%.
@@ -53,3 +54,4 @@ cuidados:
   - Município com menos de 1% e rede estruturada provavelmente usa sistema próprio que não exporta o procedimento (ex.: João Pessoa, 0,3%).
   - Desde fev/2025 (PEC 5.3.24) o preenchimento do IVCF-20 gera o procedimento automaticamente; antes disso o registro era manual.
   - Não traz o escore nem o estrato (robusto, em risco, frágil).
+  - A série municipal mensal (out/2025 a set/2026) vem da extração pública do SIAPS de 08/12/2026 e reúne os dois sexos.
