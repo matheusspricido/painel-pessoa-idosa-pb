@@ -31,7 +31,7 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: any::read.dbc, any::dplyr
+          packages: any::dplyr, github::danicat/read.dbc@52e0b15e79b8917e7814b0f8c20c14ae25b9f87e
       - name: Extrair e conferir AIH reduzidas
         run: Rscript data-raw/10_auditoria_sih_rd.R
       - uses: actions/upload-artifact@v7
