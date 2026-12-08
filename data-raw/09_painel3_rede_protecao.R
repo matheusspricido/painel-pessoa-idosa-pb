@@ -155,6 +155,21 @@ write.csv(sv, "app/dados/series/viol_notif_60.csv", row.names = FALSE); print(sv
 # referência para os cartões: taxa da janela 2022–2024
 ref <- sv |> filter(ano %in% as.integer(JAN_VIOL), local != "Paraíba") |> group_by(local) |>
   summarise(valor = round(sum(interpessoal) / sum(pop) * 1e4, 2)) |> mutate(indicador = "viol_notif_60", periodo = "2022–2024")
+# Censo Demográfico 2022, SIDRA 10089, variável 93, ambos os sexos.
+# Controles por território obtidos na mesma tabulação dos municípios (03).
+# O Nordeste é a grande região 2 e o Brasil é o nível 1; pessoa por residência.
+# Grupos: 60+, 80+, 0–14 e 60+ rural resultam da soma das faixas quinquenais.
+censo_br <- data.frame(
+  local = c("Nordeste", "Brasil"),
+  pop = c(54658515, 203080756), idosos = c(7914880, 32113490),
+  idosos80 = c(1247253, 4586954), criancas = c(11550470, 40129261),
+  idosos_rural = c(1928107, 4275020)
+) |>
+  transmute(local, pct_60 = 100 * idosos / pop, pct_80_idosos = 100 * idosos80 / idosos,
+            indice_envelhecimento = 100 * idosos / criancas, pct_rural_60 = 100 * idosos_rural / idosos) |>
+  tidyr::pivot_longer(-local, names_to = "indicador", values_to = "valor") |>
+  mutate(periodo = "2022")
+ref <- bind_rows(ref, censo_br)
 write.csv(ref, "app/dados/referencia_br.csv", row.names = FALSE, fileEncoding = "UTF-8"); print(ref)
 
 # ---- Referência em geriatria no SUS por macrorregião (quadro, não indicador) ----
