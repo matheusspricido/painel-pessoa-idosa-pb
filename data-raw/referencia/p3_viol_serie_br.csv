@@ -1,0 +1,133 @@
+"local","ano","autoprov","n"
+"Brasil",2015,"Sim",1811
+"Brasil",2016,"Sim",1960
+"Brasil",2017,"Sim",2698
+"Brasil",2018,"Sim",2977
+"Brasil",2019,"Sim",3770
+"Brasil",2020,"Sim",3328
+"Brasil",2021,"Sim",3607
+"Brasil",2022,"Sim",4283
+"Brasil",2023,"Sim",5747
+"Brasil",2024,"Sim",5740
+"Brasil",2025,"Sim",7091
+"Brasil",2015,"Não",10685
+"Brasil",2016,"Não",12609
+"Brasil",2017,"Não",15176
+"Brasil",2018,"Não",17318
+"Brasil",2019,"Não",18398
+"Brasil",2020,"Não",15077
+"Brasil",2021,"Não",17474
+"Brasil",2022,"Não",21410
+"Brasil",2023,"Não",31481
+"Brasil",2024,"Não",33526
+"Brasil",2025,"Não",36515
+"Brasil",2015,"Ignorado",1560
+"Brasil",2016,"Ignorado",1464
+"Brasil",2017,"Ignorado",1971
+"Brasil",2018,"Ignorado",1933
+"Brasil",2019,"Ignorado",1448
+"Brasil",2020,"Ignorado",1328
+"Brasil",2021,"Ignorado",1422
+"Brasil",2022,"Ignorado",1899
+"Brasil",2023,"Ignorado",3862
+"Brasil",2024,"Ignorado",2593
+"Brasil",2025,"Ignorado",2564
+"Brasil",2015,"Em Branco",174
+"Brasil",2016,"Em Branco",138
+"Brasil",2017,"Em Branco",166
+"Brasil",2018,"Em Branco",114
+"Brasil",2019,"Em Branco",86
+"Brasil",2020,"Em Branco",118
+"Brasil",2021,"Em Branco",134
+"Brasil",2022,"Em Branco",229
+"Brasil",2023,"Em Branco",329
+"Brasil",2024,"Em Branco",317
+"Brasil",2025,"Em Branco",2025
+"Nordeste",2015,"Sim",197
+"Nordeste",2016,"Sim",242
+"Nordeste",2017,"Sim",356
+"Nordeste",2018,"Sim",386
+"Nordeste",2019,"Sim",617
+"Nordeste",2020,"Sim",533
+"Nordeste",2021,"Sim",604
+"Nordeste",2022,"Sim",790
+"Nordeste",2023,"Sim",1050
+"Nordeste",2024,"Sim",1131
+"Nordeste",2025,"Sim",1597
+"Nordeste",2015,"Não",1593
+"Nordeste",2016,"Não",2096
+"Nordeste",2017,"Não",2894
+"Nordeste",2018,"Não",3493
+"Nordeste",2019,"Não",3552
+"Nordeste",2020,"Não",2925
+"Nordeste",2021,"Não",3614
+"Nordeste",2022,"Não",5280
+"Nordeste",2023,"Não",7762
+"Nordeste",2024,"Não",8022
+"Nordeste",2025,"Não",7828
+"Nordeste",2015,"Ignorado",322
+"Nordeste",2016,"Ignorado",399
+"Nordeste",2017,"Ignorado",287
+"Nordeste",2018,"Ignorado",229
+"Nordeste",2019,"Ignorado",200
+"Nordeste",2020,"Ignorado",162
+"Nordeste",2021,"Ignorado",213
+"Nordeste",2022,"Ignorado",543
+"Nordeste",2023,"Ignorado",803
+"Nordeste",2024,"Ignorado",867
+"Nordeste",2025,"Ignorado",509
+"Nordeste",2015,"Em Branco",55
+"Nordeste",2016,"Em Branco",53
+"Nordeste",2017,"Em Branco",39
+"Nordeste",2018,"Em Branco",37
+"Nordeste",2019,"Em Branco",30
+"Nordeste",2020,"Em Branco",27
+"Nordeste",2021,"Em Branco",29
+"Nordeste",2022,"Em Branco",28
+"Nordeste",2023,"Em Branco",44
+"Nordeste",2024,"Em Branco",49
+"Nordeste",2025,"Em Branco",707
+"Paraíba (base nacional)",2015,"Sim",15
+"Paraíba (base nacional)",2016,"Sim",9
+"Paraíba (base nacional)",2017,"Sim",25
+"Paraíba (base nacional)",2018,"Sim",33
+"Paraíba (base nacional)",2019,"Sim",55
+"Paraíba (base nacional)",2020,"Sim",46
+"Paraíba (base nacional)",2021,"Sim",32
+"Paraíba (base nacional)",2022,"Sim",54
+"Paraíba (base nacional)",2023,"Sim",53
+"Paraíba (base nacional)",2024,"Sim",63
+"Paraíba (base nacional)",2025,"Sim",109
+"Paraíba (base nacional)",2015,"Não",112
+"Paraíba (base nacional)",2016,"Não",49
+"Paraíba (base nacional)",2017,"Não",137
+"Paraíba (base nacional)",2018,"Não",125
+"Paraíba (base nacional)",2019,"Não",140
+"Paraíba (base nacional)",2020,"Não",97
+"Paraíba (base nacional)",2021,"Não",97
+"Paraíba (base nacional)",2022,"Não",124
+"Paraíba (base nacional)",2023,"Não",133
+"Paraíba (base nacional)",2024,"Não",170
+"Paraíba (base nacional)",2025,"Não",250
+"Paraíba (base nacional)",2015,"Ignorado",15
+"Paraíba (base nacional)",2016,"Ignorado",5
+"Paraíba (base nacional)",2017,"Ignorado",9
+"Paraíba (base nacional)",2018,"Ignorado",10
+"Paraíba (base nacional)",2019,"Ignorado",15
+"Paraíba (base nacional)",2020,"Ignorado",12
+"Paraíba (base nacional)",2021,"Ignorado",14
+"Paraíba (base nacional)",2022,"Ignorado",9
+"Paraíba (base nacional)",2023,"Ignorado",10
+"Paraíba (base nacional)",2024,"Ignorado",15
+"Paraíba (base nacional)",2025,"Ignorado",23
+"Paraíba (base nacional)",2015,"Em Branco",6
+"Paraíba (base nacional)",2016,"Em Branco",2
+"Paraíba (base nacional)",2017,"Em Branco",1
+"Paraíba (base nacional)",2018,"Em Branco",3
+"Paraíba (base nacional)",2019,"Em Branco",1
+"Paraíba (base nacional)",2020,"Em Branco",1
+"Paraíba (base nacional)",2021,"Em Branco",2
+"Paraíba (base nacional)",2022,"Em Branco",0
+"Paraíba (base nacional)",2023,"Em Branco",0
+"Paraíba (base nacional)",2024,"Em Branco",2
+"Paraíba (base nacional)",2025,"Em Branco",111
