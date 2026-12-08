@@ -13,7 +13,8 @@ proj     <- read.csv("dados/projecao.csv", encoding = "UTF-8")
 causas   <- read.csv("dados/causas.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SIM 2022–2024 e SIH 2023–2025, 60+
 vperfil  <- read.csv("dados/violencia_perfil.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SINAN 2022–2024, 60+
 ilpi_uf  <- read.csv("dados/ilpi_uf.csv", encoding = "UTF-8")                                             # Censo 2022, SIDRA 9869
-refbr    <- read.csv("dados/referencia_br.csv", encoding = "UTF-8")                                       # Brasil e Nordeste, mesma definição
+refbr    <- read.csv("dados/referencia_br.csv", encoding = "UTF-8")
+fluxo    <- read.csv("dados/fluxo.csv", encoding = "UTF-8")                                               # SIH-SUS 2023–2025, região de residência × região do hospital                                       # Brasil e Nordeste, mesma definição
 ger_macro <- read.csv("dados/geriatras_macro.csv", encoding = "UTF-8")                                    # CNES, geriatras no SUS
 txt_br <- function(id, u) { r <- refbr[refbr$indicador == id, ]
   if (!nrow(r)) return(NULL); paste(paste(r$local, fmt_v(r$valor, u)), collapse = " · ") }   # IBGE, Projeções da População, Revisão 2024
@@ -627,6 +628,27 @@ server <- function(input, output, session) {
           div(sub("^[IVX]+ · ", "", x$capitulo[k]), div(class = "b", tags$i(style = sprintf("width:%.1f%%", x$n[k] / x$n[1] * 100)))),
           div(class = "p", fmt_v(x$n[k] / tot * 100)))))
     }
+    quadro_fluxo <- function() {
+      nv <- if (t$nivel == "municipio") "regiao" else t$nivel
+      cd <- if (t$nivel == "municipio") sprintf("R%02d", i$regiao_saude) else t$cod
+      x <- fluxo[fluxo$nivel == nv & fluxo$cod == cd, ]
+      if (!nrow(x)) return(NULL)
+      cat_ <- x[x$tipo == "categoria", ]; tot <- sum(cat_$n)
+      ordem <- c("Na própria região de saúde", "Em outra região da mesma macro", "Em outra macrorregião",
+                 "Hospital não identificado na Paraíba (provável outro estado)")
+      cat_ <- cat_[match(ordem, cat_$item), ]; cat_ <- cat_[!is.na(cat_$n), ]
+      de <- x[x$tipo == "destino", ]; de <- head(de[order(-de$n), ], 3)
+      onde <- switch(nv, regiao = paste("Idosos que moram na", terr$nome[terr$nivel == "regiao" & terr$cod == cd]),
+                     macro = paste("Idosos que moram na", t$nome), uf = "Idosos da Paraíba")
+      div(class = "cx", tags$h6(paste0("Onde internam (SUS, 2023–2025, ", fmt_n(tot), " internações)")),
+        div(class = "c", style = "font-size:.76rem;color:#55626A;margin-bottom:4px",
+            paste0(onde, if (t$nivel == "municipio") paste0(", região de ", t$nome) else "")),
+        lapply(seq_len(nrow(cat_)), function(k) div(class = "l",
+          div(cat_$item[k], div(class = "b", tags$i(style = sprintf("width:%.1f%%", cat_$n[k] / tot * 100)))),
+          div(class = "p", fmt_v(cat_$n[k] / tot * 100)))),
+        if (nrow(de) && nv != "uf") div(class = "c", style = "font-size:.74rem;color:#55626A;margin-top:6px",
+          paste0("Principais destinos fora da região: ", paste(sprintf("%s (%s)", de$item, fmt_v(de$n / tot * 100)), collapse = "; "))))
+    }
     quadro_violencia <- function() {
       x <- vperfil[vperfil$nivel == t$nivel & vperfil$cod == t$cod, ]
       tot <- sum(x$n[x$item == "Notificações (todas)"])
@@ -674,8 +696,9 @@ server <- function(input, output, session) {
         if (bl == "Internações e mortalidade") tagList(
           div(class = "vg-causas",
             quadro_causas("obitos", "Principais causas de óbito de pessoas idosas, 2022–2024"),
-            quadro_causas("internacoes", "Principais causas de internação SUS de pessoas idosas, 2023–2025")),
-          tags$small(class = "text-muted d-block mb-2", "Capítulos da CID-10, por município de residência. Fonte: SIM e SIH-SUS (DATASUS/TabNet).")),
+            quadro_causas("internacoes", "Principais causas de internação SUS de pessoas idosas, 2023–2025"),
+            quadro_fluxo()),
+          tags$small(class = "text-muted d-block mb-2", "Causas: capítulos da CID-10, por município de residência. Onde internam: região de saúde de residência × região do hospital. Fonte: SIM e SIH-SUS (DATASUS/TabNet).")),
         if (bl == "Rede de cuidados e proteção") tagList(
           div(class = "vg-causas", quadro_violencia(), quadro_ilpi(), quadro_geriatria()),
           tags$small(class = "text-muted d-block mb-2", "Violência: SINAN 2022–2024, por município de residência, vítimas de 60+. ILPI: IBGE, Censo 2022 (tabela 9869), só existe por estado.")),
