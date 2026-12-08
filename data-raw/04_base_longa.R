@@ -82,12 +82,18 @@ domw <- dom |> pivot_wider(names_from = tipo, values_from = valor)
 a <- domw |> filter(sexo == "total"); L[[length(L) + 1]] <- linha("unipessoal_60", a, a$dom_resp60_unipessoal, a$dom_resp60)
 b <- domw |> filter(sexo != "total"); L[[length(L) + 1]] <- linha("unipessoal_60", b, b$dom_resp60_unipessoal, b$dom_resp60, "sexo", b$sexo)
 
-# Avaliação multidimensional: total e sexo (denominador: população 60+ do Censo, provisório)
-p60s <- porsexo(popw) |> select(cod7, sexo, p60) |> pivot_wider(names_from = sexo, values_from = p60)
-av <- aval |> left_join(p60s, by = "cod7")
+# Avaliação multidimensional: total e sexo. Denominador = estimativa populacional do Ministério da Saúde de 2025
+# (a mais recente; as duas janelas, out/2024–set/2025 e out/2025–set/2026, ficam majoritariamente em 2025–2026).
+# Cumpre a regra 3 (denominador do ano do registro) — antes era o Censo 2022 fixo.
+ANO_DEN_AVAL <- 2025
+pms <- read.csv("data-raw/referencia/tabnet_pop.csv", colClasses = c(cod6 = "character")) |>
+  filter(ano == ANO_DEN_AVAL) |> group_by(cod6, sexo) |> summarise(p = sum(pop), .groups = "drop") |>
+  pivot_wider(names_from = sexo, values_from = p) |> left_join(mestra[, c("cod6", "cod7")], by = "cod6")
+stopifnot(nrow(pms) == 223, !anyNA(pms$cod7))
+av <- aval |> select(-denominador) |> left_join(pms |> transmute(cod7, den_h = homens, den_m = mulheres, denominador = homens + mulheres), by = "cod7")
 L[[length(L) + 1]] <- linha("aval_multidimensional", av, av$numerador, av$denominador)
-L[[length(L) + 1]] <- bind_rows(linha("aval_multidimensional", av, av$homens.x, av$homens.y, "sexo", "homens"),
-                                linha("aval_multidimensional", av, av$mulheres.x, av$mulheres.y, "sexo", "mulheres"))
+L[[length(L) + 1]] <- bind_rows(linha("aval_multidimensional", av, av$homens, av$den_h, "sexo", "homens"),
+                                linha("aval_multidimensional", av, av$mulheres, av$den_m, "sexo", "mulheres"))
 # C6: total
 L[[length(L) + 1]] <- linha("c6_otimo_bom", c6, c6$otimo + c6$bom, c6$equipes)
 
@@ -101,7 +107,7 @@ per_padrao <- sapply(fichas, function(f) if (length(f$periodos)) f$periodos[[1]]
 mun$periodo <- unname(per_padrao[mun$indicador])
 stopifnot(per_padrao[["aval_multidimensional"]] == "out/2025–set/2026")
 mun <- bind_rows(mun, tibble(indicador = "aval_multidimensional", cod7 = aval$cod7, recorte_tipo = "total", recorte_valor = "total",
-                             numerador = aval$numerador_janela_anterior, denominador = aval$denominador, periodo = "out/2024–set/2025"))
+                             numerador = av$numerador_janela_anterior, denominador = av$denominador, periodo = "out/2024–set/2025"))
 stopifnot(all(sort(unique(mun$indicador)) == sort(names(fichas))))
 stopifnot(!anyNA(mun$numerador), !anyNA(mun$denominador), all(mun$denominador >= 0), all(mun$numerador >= 0))
 # Denominador zero (ex.: município sem população rural): valor "não se aplica", nunca zero (regra 6)
@@ -123,7 +129,7 @@ if (nrow(falhas)) { print(head(falhas)); stop("Recortes não somam o total") }
 # Totais de controle (PLANILHA MÃE v10 e Censo)
 ctrl <- mun |> filter(recorte_tipo == "total", periodo == per_padrao[indicador]) |> group_by(indicador) |> summarise(n = sum(numerador), d = sum(denominador))
 chk <- function(id, n, d) stopifnot(ctrl$n[ctrl$indicador == id] == n, ctrl$d[ctrl$indicador == id] == d)
-chk("pct_60", 615328, 3974687); chk("aval_multidimensional", 105409, 615328); chk("c6_otimo_bom", 1463, 1682)
+chk("pct_60", 615328, 3974687); chk("aval_multidimensional", 105409, sum(av$denominador)); chk("c6_otimo_bom", 1463, 1682)
 chk("unipessoal_60", 95576, 373407); chk("analfabetismo_60", 229183, 615328); chk("pretos_pardos_60", 367412, 615328)
 chk("mal_definidas_60", 3419, 64598); chk("obito_domicilio_60", 19664, 64598)
 stopifnot(ctrl$n[ctrl$indicador == "mort_60"] == 64598, ctrl$n[ctrl$indicador == "intern_60"] == 203124)
