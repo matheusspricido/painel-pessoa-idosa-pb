@@ -10,7 +10,9 @@ catalogo <- jsonlite::fromJSON("dados/catalogo.json", simplifyVector = FALSE)
 terr     <- read.csv("dados/territorios.csv", colClasses = c(cod = "character"), encoding = "UTF-8")
 extras   <- read.csv("dados/municipios.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
 proj     <- read.csv("dados/projecao.csv", encoding = "UTF-8")
-causas   <- read.csv("dados/causas.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SIM 2022–2024 e SIH 2023–2025, 60+   # IBGE, Projeções da População, Revisão 2024
+causas   <- read.csv("dados/causas.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SIM 2022–2024 e SIH 2023–2025, 60+
+vperfil  <- read.csv("dados/violencia_perfil.csv", colClasses = c(cod = "character"), encoding = "UTF-8")   # SINAN 2022–2024, 60+
+ilpi_uf  <- read.csv("dados/ilpi_uf.csv", encoding = "UTF-8")                                             # Censo 2022, SIDRA 9869   # IBGE, Projeções da População, Revisão 2024
 malha    <- jsonlite::fromJSON("dados/malha_pb.geojson", simplifyVector = FALSE)
 versao   <- jsonlite::fromJSON("dados/versao.json")
 muni     <- terr[terr$nivel == "municipio", ]
@@ -371,6 +373,7 @@ server <- function(input, output, session) {
   output$nota_lateral <- renderUI(tagList(hr(),
     tags$small(class = "text-muted d-block",
       if (eh_servico()) "Fora dos limites do funil indica diferença maior do que o acaso explicaria, não qualidade do serviço."
+      else if (ficha()$tipo == "rede") "Rede: o serviço é contado onde está o estabelecimento e atende moradores de outros municípios. Leia pela região e pela macro; a comparação mostra posição, não desempenho."
       else "Censo é contagem completa: não há margem de erro. A comparação mostra posição, não desempenho."),
     div(class = "mt-2", if (ficha()$situacao == "preliminar") tags$span(class = "badge text-bg-warning", "Dado preliminar")
                         else tags$span(class = "badge text-bg-success", "Dado definitivo"))))
@@ -381,9 +384,9 @@ server <- function(input, output, session) {
     c1 <- caixa(paste0(t$nome, if (recorte()$tipo != "total") paste0(" · ", recorte()$rotulo) else ""), fmt_v(lt$valor, u()),
                 if (t$nivel != "uf") paste("Paraíba:", fmt_v(pb()$valor, u())) else "valor do estado")
     rc <- ficha()$rotulo_contagem
-    c2 <- if (!is.null(rc)) caixa("Casos no período", fmt_n(lt$numerador), paste0(rc, nota, " · taxa ajustada por idade"))
+    c2 <- if (!is.null(rc)) caixa("Casos no período", fmt_n(lt$numerador), paste0(rc, nota, if (grepl("ajustada por idade", ficha()$nome)) " · taxa ajustada por idade" else ""))
           else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
-    c3 <- if (eh_servico() && ficha()$painel == 2) caixa("Municípios fora do esperado",
+    c3 <- if (eh_servico() && ficha()$painel >= 2) caixa("Municípios fora do esperado",
             paste(sum(r$classe == "Muito acima da PB"), "acima ·", sum(r$classe == "Muito abaixo da PB"), "abaixo"), "fora do limite de 99,8% do funil")
           else if (eh_servico()) caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
           else if (nrow(r)) caixa("Faixa entre os municípios", paste(fmt_v(min(r$valor), u()), "a", fmt_v(max(r$valor), u())),
@@ -399,6 +402,8 @@ server <- function(input, output, session) {
   observe({
     d <- dados_cls(); dest <- input$muni; v <- d$valor[!is.na(d$valor)]
     q <- if (length(v)) quantile(v, c(0.02, 0.98)) else c(0, 1)
+    if (length(v) && ceiling(q[[2]]) <= floor(q[[1]])) q <- range(v)       # quase todos iguais (ex.: geriatras = 0): usa mínimo e máximo
+    if (ceiling(q[[2]]) <= floor(q[[1]])) q <- c(q[[1]], q[[1]] + 1)
     pacote <- list(id = "mapa", unidade = u(), fonte = fonte_curta(input$ind), min = floor(q[[1]]), max = ceiling(q[[2]]),
       dados = lapply(seq_len(nrow(d)), function(i) list(
         name = d$cod[i], value = if (is.na(d$valor[i])) NULL else round(d$valor[i], 1), nome = d$nome[i], reg = d$regiao_saude_nome[i],
@@ -452,6 +457,7 @@ server <- function(input, output, session) {
     switch(ficha()$serie,
       mensal_pb = "Série mensal disponível só para a Paraíba nas fontes atuais. Pessoas únicas em cada mês: a soma dos meses não é o número de pessoas no ano.",
       quadrimestral_pb = "Série do estado por quadrimestre. Para o território ou município selecionado, a última barra mostra o 1º quadrimestre de 2026.",
+      anual_viol = "Série anual da Paraíba, notificações por 10 mil pessoas de 60+. 2025: dados sujeitos à revisão. A alta recente pode refletir mais notificação, não necessariamente mais violência.",
       anual_pb = paste("Série anual da Paraíba. Taxa ajustada: padronização direta pela população de 60+ da Paraíba em 2022 (tira o efeito do envelhecimento ao longo dos anos).",
                        "Denominador: estimativas do Ministério da Saúde do próprio ano.", if (startsWith(input$ind, "mort")) "2025: SIM preliminar." else "Ano de processamento da AIH."))
   })
@@ -464,6 +470,12 @@ server <- function(input, output, session) {
         series = list(list(nome = "Pessoas com avaliação no mês", dados = sm$pessoas_mes),
                       list(nome = "Procedimentos registrados", dados = sm$procedimentos)),
         marca = list(x = "fev/25", texto = "IVCF-20 no PEC (fev/2025)"), ynome = "Paraíba"))
+    } else if (ficha()$serie == "anual_viol") {
+      sv <- read.csv("dados/series/viol_notif_60.csv")
+      session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha", x = as.character(sv$ano),
+        series = list(list(nome = "Violência interpessoal", dados = sv$taxa_interpessoal),
+                      list(nome = "Lesão autoprovocada", dados = sv$taxa_autoprov)),
+        preliminar = as.character(min(sv$ano[sv$situacao == "preliminar"])), ynome = "Paraíba, por 10 mil", decimais = 2))
     } else if (ficha()$serie == "anual_pb") {
       sa <- read.csv(paste0("dados/series/", input$ind, ".csv"))
       session$sendCustomMessage("evolucao", list(id = "evolucao", tipo = "linha", x = as.character(sa$ano),
@@ -541,7 +553,7 @@ server <- function(input, output, session) {
       div(class = "sub mt-1", paste0("População total: ", fmt_n(i$pop_total), " · pessoas com 60 anos ou mais: ", fmt_n(p60$numerador),
                                      " (", fmt_v(p60$valor), ") · ", formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
                                      " homens idosos para cada 100 mulheres idosas")),
-      div(class = "sub mt-1", tags$small("Fontes: IBGE, Censo 2022; SIAPS; SIM e SIH-SUS (DATASUS); estimativas populacionais do Ministério da Saúde. Dados do Censo, SIM e SIH definitivos; dados da Atenção Primária preliminares.")))
+      div(class = "sub mt-1", tags$small("Fontes: IBGE, Censo 2022; SIAPS; SIM, SIH-SUS, SINAN e CNES (DATASUS); estimativas populacionais do Ministério da Saúde. Dados do Censo, SIM e SIH definitivos; dados da Atenção Primária preliminares.")))
   })
 
   output$vg_corpo <- renderUI({
@@ -605,6 +617,28 @@ server <- function(input, output, session) {
           div(sub("^[IVX]+ · ", "", x$capitulo[k]), div(class = "b", tags$i(style = sprintf("width:%.1f%%", x$n[k] / x$n[1] * 100)))),
           div(class = "p", fmt_v(x$n[k] / tot * 100)))))
     }
+    quadro_violencia <- function() {
+      x <- vperfil[vperfil$nivel == t$nivel & vperfil$cod == t$cod, ]
+      tot <- sum(x$n[x$item == "Notificações (todas)"])
+      itens <- c("Física", "Psicológica/moral", "Negligência/abandono", "Financeira/econômica", "Sexual",
+                 "Violência de repetição", "Autor: filho(a)", "Autor: cônjuge", "Lesão autoprovocada")
+      corpo <- if (tot < 20) tags$p(class = "c", style = "font-size:.8rem;color:#55626A",
+          paste0(fmt_n(tot), " notificações em 3 anos: poucos casos para descrever o perfil. Veja a região de saúde ou a macro."))
+        else lapply(itens, function(it) { v <- sum(x$n[x$item == it]); div(class = "l",
+          div(it, div(class = "b", tags$i(style = sprintf("width:%.1f%%", v / tot * 100)))), div(class = "p", fmt_v(v / tot * 100))) })
+      div(class = "cx", tags$h6(paste0("Perfil das notificações de violência contra pessoas idosas, 2022–2024 (", fmt_n(tot), ")")),
+          corpo, div(class = "c", style = "font-size:.72rem;color:#55626A;margin-top:6px",
+                     "Percentual sobre todas as notificações; uma notificação pode ter mais de um tipo. Inclui lesões autoprovocadas."))
+    }
+    quadro_ilpi <- function() {
+      x <- ilpi_uf[match(c("Paraíba", "Nordeste", "Brasil"), ilpi_uf$local), ]
+      div(class = "cx", tags$h6("Pessoas idosas que moram em instituição de longa permanência (ILPI), Censo 2022"),
+        lapply(seq_len(nrow(x)), function(k) div(class = "l",
+          div(paste0(x$local[k], ": ", fmt_n(x$idosos[k]), " idosos"), div(class = "b", tags$i(style = sprintf("width:%.1f%%", x$pct[k] / max(x$pct) * 100)))),
+          div(class = "p", paste0(formatC(x$pct[k], format = "f", digits = 2, decimal.mark = ","), "%")))),
+        div(class = "c", style = "font-size:.72rem;color:#55626A;margin-top:6px",
+            "Percentual sobre a população de 60+. O IBGE não divulga esse dado por município; unidades e vagas por município (Censo SUAS) e licença sanitária (AGEVISA) estão na esteira."))
+    }
     blocos_ui <- lapply(blocos, function(bl) {
       ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
       tagList(div(class = "vg-bloco", bl),
@@ -613,6 +647,9 @@ server <- function(input, output, session) {
             quadro_causas("obitos", "Principais causas de óbito de pessoas idosas, 2022–2024"),
             quadro_causas("internacoes", "Principais causas de internação SUS de pessoas idosas, 2023–2025")),
           tags$small(class = "text-muted d-block mb-2", "Capítulos da CID-10, por município de residência. Fonte: SIM e SIH-SUS (DATASUS/TabNet).")),
+        if (bl == "Rede de cuidados e proteção") tagList(
+          div(class = "vg-causas", quadro_violencia(), quadro_ilpi()),
+          tags$small(class = "text-muted d-block mb-2", "Violência: SINAN 2022–2024, por município de residência, vítimas de 60+. ILPI: IBGE, Censo 2022 (tabela 9869), só existe por estado.")),
         div(class = "vg-grade", lapply(ids, cartao)))
     })
 
@@ -644,6 +681,7 @@ server <- function(input, output, session) {
       c(fmt_n(n("c6_otimo_bom", campo = "denominador")), pv("c6_otimo_bom", "ótimo ou bom"), "equipes eSF/eAP avaliadas no C6"),
       c(fmt_n(n("mort_60")), paste(fmt_v(n("mort_60", campo = "valor"), "por 1.000"), "por ano"), "óbitos de pessoas idosas em 2022–2024"),
       c(fmt_n(n("intern_60")), paste(fmt_v(n("intern_60", campo = "valor"), "por 1.000"), "por ano"), "internações SUS de pessoas idosas em 2023–2025"),
+      c(fmt_n(n("viol_notif_60")), paste(fmt_v(n("viol_notif_60", campo = "valor"), "por 10 mil"), "por ano"), "notificações de violência contra pessoas idosas em 2022–2024"),
       c(paste0(fmt_n(c6[1]), " / ", fmt_n(c6[2]), " / ", fmt_n(c6[3]), " / ", fmt_n(c6[4])),
         paste(sapply(c6, pc, b = c6t), collapse = " / "),
         "equipes no C6: ótimo / bom / suficiente / regular"))
