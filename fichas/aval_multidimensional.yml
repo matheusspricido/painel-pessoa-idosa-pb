@@ -10,6 +10,7 @@ serie: mensal_pb
 nome: Pessoas idosas com registro de avaliação multidimensional na APS
 painel: 1
 tipo: servico
+fonte_curta: "SIAPS; MS"
 versao_formula: "1.0"
 situacao: preliminar
 o_que_mede: >
@@ -22,14 +23,15 @@ numerador: >
   Pessoas únicas com o procedimento SIGTAP 03.01.09.003-3 registrado na APS,
   por município, na janela de 12 meses (competências de registro).
 denominador: >
-  População de 60 anos ou mais do município, Censo Demográfico 2022 (IBGE).
-  PROVISÓRIO: a regra do painel pede a estimativa populacional do ano do registro;
-  com o Censo fixo a cobertura de 2025–2026 fica superestimada.
+  População de 60 anos ou mais do município em 2025, estimativas populacionais do
+  Ministério da Saúde por município, idade e sexo (a mais recente disponível; as duas
+  janelas de 12 meses ficam em 2024–2026). Até a v1.5 o denominador era o Censo 2022,
+  que superestimava a cobertura (PB 17,1% com o Censo; 15,5% com a estimativa 2025).
 fonte_numerador: >
   SIAPS – Relatórios Públicos – Vigilância de Práticas Assistenciais – Procedimentos
   (siaps.saude.gov.br/publico/praticas-assistenciais), filtro SIGTAP 0301090033, UF = PB.
   Extração de 22/10/2026, transcrita da PLANILHA MÃE v10, aba 5B_IVCF20_PROXY_SIAPS.
-fonte_denominador: IBGE, Censo Demográfico 2022.
+fonte_denominador: Estimativas populacionais do Ministério da Saúde por município, idade e sexo 2000–2025 (TabNet ibge/cnv/popsvs2024br), ano 2025.
 competencia: "out/2025 a set/2026 (set/2026 ainda em consolidação na data da extração); janela anterior out/2024 a set/2025"
 recortes_permitidos: [município, região de saúde, macrorregião, Paraíba, sexo]
 recortes_nao_permitidos:
