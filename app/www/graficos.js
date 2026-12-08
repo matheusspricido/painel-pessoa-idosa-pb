@@ -186,7 +186,7 @@ function desenhaProjecao(tentativa) {
   if (!e1 || !e2 || e1.clientWidth === 0) {           // aba escondida: desenha quando ela aparecer
     if ((tentativa || 0) < 25) setTimeout(() => desenhaProjecao((tentativa || 0) + 1), 200); return;
   }
-  const anos = m.anos.map(String), iH = m.anos.indexOf(m.hoje), iV = m.anos.indexOf(m.virada), iV18 = m.anos.indexOf(m.virada18);
+  const anos = m.anos.map(String), iH = m.anos.indexOf(m.hoje), iV = m.anos.indexOf(m.virada);
   const f1 = v => v == null ? '' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const base = (nomeY, fmtY) => ({
     tooltip: { ...TT, trigger: 'axis', valueFormatter: v => f1(v) + fmtY },
@@ -217,11 +217,7 @@ function desenhaProjecao(tentativa) {
           backgroundColor: '#fff', padding: [2, 6], borderRadius: 4, borderColor: '#F2A541', borderWidth: 1 },
         data: [{ coord: [iV, m.ie.pb[iV]] }] } }),
     linha('Nordeste', m.ie.ne, '#C8553D', 1.5, 'dashed'),
-    linha('Brasil', m.ie.br, '#7A868C', 1.5, 'dotted'),
-    linha('Paraíba (projeção anterior, 2018)', m.ie.pb18, '#9DBFCE', 1.5, 'dashed', {
-      markPoint: { symbol: 'circle', symbolSize: 7, itemStyle: { color: '#9DBFCE' },
-        label: { show: true, position: 'right', offset: [2, 12], formatter: String(m.virada18) + ' na projeção de 2018', color: '#55626A', fontSize: 10 },
-        data: [{ coord: [iV18, m.ie.pb18[iV18]] }] } })
+    linha('Brasil', m.ie.br, '#7A868C', 1.5, 'dotted')
   ] }), true);
   setTimeout(() => { g1.resize(); g2.resize(); }, 50);
 }
