@@ -46,6 +46,30 @@ proporcao <- function(id, parte, todos) {
 ev_sim <- function(v) sim |> filter(variante == v) |> transmute(cod6, sexo, faixa, o = obitos)
 ev_sih <- function(v) sih |> filter(variante == v) |> transmute(cod6, sexo, faixa, o = internacoes)
 
+# ---- ICSAP (microdados do SIH, 10_auditoria_sih_rd.R). Entra só se as três bases existirem. ----
+# Aceite (decisão de 08/12/2026): diferença com o TabNet de até 0,1% por faixa, sempre publicada.
+arq_rd <- paste0(REF, "sih_rd_", JAN_SIH, ".csv")
+tem_icsap <- all(file.exists(arq_rd))
+icsap_linhas <- function() {
+  if (!tem_icsap) { cat("ICSAP: microdados do SIH ainda não gravados; indicador fica fora.\n"); return(NULL) }
+  rd <- bind_rows(lapply(arq_rd, read.csv, colClasses = c(cod6 = "character"), encoding = "UTF-8")) |>
+    filter(cod6 %in% mestra$cod6)
+  conf <- bind_rows(lapply(paste0(REF, "sih_rd_conferencia_", JAN_SIH, ".csv"), read.csv, encoding = "UTF-8"))
+  stopifnot(nrow(conf) == 6 * length(JAN_SIH), all(abs(conf$diferenca) <= pmax(1, floor(0.001 * conf$tabnet))))
+  # Segunda conferência: mesma janela do TabNet usado em intern_60, por sexo × faixa
+  cmp <- rd |> group_by(sexo, faixa) |> summarise(rd = sum(internacoes), .groups = "drop") |>
+    left_join(sih |> filter(variante == "todas") |> group_by(sexo, faixa) |> summarise(tn = sum(internacoes), .groups = "drop"),
+              by = c("sexo", "faixa"))
+  print(as.data.frame(cmp)); stopifnot(all(abs(cmp$rd - cmp$tn) <= pmax(1, 0.001 * cmp$tn)))
+  t <- conf |> filter(variante == "todas") |> group_by(ano) |>
+    summarise(tabnet = sum(tabnet), microdados = sum(microdados), diferenca = sum(diferenca), .groups = "drop") |>
+    mutate(diferenca_pct = round(100 * diferenca / tabnet, 3),
+           icsap = sapply(ano, function(a) sum(read.csv(paste0(REF, "sih_rd_", a, ".csv"), colClasses = c(cod6 = "character"))$icsap)))
+  write.csv(t, "app/dados/conferencia_sih.csv", row.names = FALSE, fileEncoding = "UTF-8"); print(as.data.frame(t))
+  # soma os três anos antes do ajuste (uma linha por município × sexo × faixa)
+  ajustada("icsap_60", rd |> group_by(cod6, sexo, faixa) |> summarise(o = sum(icsap), .groups = "drop"), py(JAN_SIH))
+}
+
 P <- bind_rows(
   ajustada("mort_60", ev_sim("todos"), py(JAN_SIM)),
   ajustada("mort_quedas_60", ev_sim("quedas"), py(JAN_SIM)),
@@ -54,6 +78,7 @@ P <- bind_rows(
   ajustada("intern_60", ev_sih("todas"), py(JAN_SIH)),
   ajustada("fratura_femur_60", ev_sih("femur"), py(JAN_SIH)),
   # óbito hospitalar por fratura de fêmur: óbitos ÷ internações (mesma AIH), sem ajuste
+  icsap_linhas(),
   proporcao("letalidade_femur_60", lc("femur_obitos") |> filter(cod6 %in% mestra$cod6) |> transmute(cod6, sexo, faixa, o = obitos),
             ev_sih("femur"))
 ) |> left_join(mestra[, c("cod6", "cod7")], by = "cod6") |> select(-cod6) |> relocate(cod7, .after = indicador)

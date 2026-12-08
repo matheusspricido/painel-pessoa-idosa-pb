@@ -23,6 +23,8 @@ stopifnot(nrow(c6) == 223, sum(c6$equipes) == 1682)
 # ---- Catálogo ---------------------------------------------------------------------
 fichas <- lapply(list.files("fichas", "\\.yml$", full.names = TRUE), yaml::read_yaml)
 names(fichas) <- sapply(fichas, `[[`, "id")
+# Fichas que dependem de um arquivo extraído à parte (ex.: ICSAP, microdados do SIH) só entram quando ele existe
+fichas <- Filter(function(f) is.null(f$requer_arquivo) || file.exists(f$requer_arquivo), fichas)
 fichas <- fichas[order(sapply(fichas, `[[`, "ordem"))]
 
 # ---- Peças do Censo ----------------------------------------------------------------

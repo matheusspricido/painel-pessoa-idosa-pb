@@ -1,4 +1,8 @@
-# Auditoria de AIH reduzidas (RD), sem dependência da publicação.
+# Extração e auditoria das AIH reduzidas (RD) do SIH-SUS.
+# Regra de aceite (decisão de Matheus, 08/12/2026): os microdados podem diferir do TabNet em até 0,1%
+# por faixa etária (mínimo de 1 internação), e a diferença é sempre publicada na ficha do indicador.
+# Abrangência Brasil: grava data-raw/referencia/sih_rd_<ano>.csv (residentes na PB internados em
+# qualquer UF) e a conferência com o TabNet; abrangência PB serve só para testar o acesso à fonte.
 # Ano de processamento; residência na PB; 60+; exclui AIH de prorrogação.
 # O anexo da Portaria SAS/MS 221/2008 distingue categorias de subcategorias.
 # https://bvsms.saude.gov.br/bvs/saudelegis/sas/2008/prt0221_17_04_2008.html
@@ -57,7 +61,7 @@ executar <- function() {
     uf <- tarefas$uf[i]
     mes <- tarefas$mes[i]
     rd <- baixar(uf, mes)
-    stopifnot(all(c("MUNIC_RES","MUNIC_MOV","CNES","COD_IDADE","IDADE","IDENT",
+    stopifnot(all(c("MUNIC_RES","SEXO","MUNIC_MOV","CNES","COD_IDADE","IDADE","IDENT",
                     "DIAG_PRINC","ANO_CMPT","MES_CMPT") %in% names(rd)))
     stopifnot(nrow(rd) > 0, all(as.integer(rd$ANO_CMPT) == ano),
               all(as.integer(rd$MES_CMPT) == mes))
@@ -65,12 +69,14 @@ executar <- function() {
       transmute(residencia = as.character(MUNIC_RES), atendimento = as.character(MUNIC_MOV),
                 hospital = as.character(CNES), unidade_idade = as.integer(COD_IDADE),
                 idade = as.integer(IDADE), tipo_aih = as.integer(IDENT),
-                cid = as.character(DIAG_PRINC)) |>
+                cid = as.character(DIAG_PRINC),
+                sexo = case_when(trimws(SEXO) == "1" ~ "homens", trimws(SEXO) %in% c("2", "3") ~ "mulheres",
+                                 TRUE ~ "ignorado")) |>
       filter(grepl("^25[0-9]{4}$", residencia), tipo_aih == 1L,
              (unidade_idade == 4L & idade >= 60L) | unidade_idade == 5L) |>
       mutate(faixa = case_when(unidade_idade == 5L | idade >= 80L ~ "80+",
                                idade >= 70L ~ "70–79", TRUE ~ "60–69")) |>
-      count(residencia, atendimento, hospital, faixa,
+      count(residencia, atendimento, hospital, sexo, faixa,
             icsap = cid_icsap(cid), femur = grepl("^S72", toupper(trimws(cid))), name = "n")
   }
   processar_seguro <- function(i) {
@@ -111,7 +117,10 @@ executar <- function() {
     rename(rd_bruto = quantidade) |>
     left_join(resumir_faixa(validos), by = c("variante", "faixa")) |>
     rename(rd_municipios = quantidade) |>
-    mutate(diferenca = rd_municipios - controle_tabnet)
+    mutate(diferenca = rd_municipios - controle_tabnet,
+           diferenca_pct = round(100 * diferenca / controle_tabnet, 3),
+           limite = pmax(1, floor(0.001 * controle_tabnet)),
+           aceita = abs(diferenca) <= limite)
   saida(controle_faixa, "conferencia_por_faixa.csv")
   print(as.data.frame(controle_faixa))
   tabnet <- tabnet_faixa |> group_by(variante) |>
@@ -129,7 +138,16 @@ executar <- function() {
           "icsap_candidato_por_municipio_faixa.csv")
     saida(validos |> group_by(residencia, atendimento, hospital) |>
             summarise(internacoes = sum(n), .groups = "drop"), "fluxo_candidato_por_municipio_hospital.csv")
-    stopifnot(nrow(controle_faixa) == 6L, all(controle_faixa$diferenca == 0L))
+    sem_sexo <- sum(validos$n[validos$sexo == "ignorado"])
+    cat("Internações com sexo ignorado:", sem_sexo, "\n")
+    stopifnot(nrow(controle_faixa) == 6L, all(controle_faixa$aceita), sem_sexo <= 0.001 * sum(validos$n))
+    # Base agregada que entra no painel (08_painel2_indicadores.R) e conferência publicada
+    saida(validos |> filter(sexo != "ignorado") |> group_by(cod6 = residencia, sexo, faixa) |>
+            summarise(internacoes = sum(n), icsap = sum(n[icsap]), femur = sum(n[femur]), .groups = "drop"),
+          paste0("sih_rd_", ano, ".csv"))
+    saida(controle_faixa |> transmute(ano = .env$ano, variante, faixa, tabnet = controle_tabnet,
+                                      microdados = rd_municipios, diferenca, diferenca_pct, sexo_ignorado = sem_sexo),
+          paste0("sih_rd_conferencia_", ano, ".csv"))
   }
 }
 if (sys.nframe() == 0L) executar()
