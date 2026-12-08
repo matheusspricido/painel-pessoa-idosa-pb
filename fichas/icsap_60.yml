@@ -1,0 +1,33 @@
+id: icsap_60
+bloco: Internações e mortalidade
+ordem: 14.5
+nome_curto: "Internações por condições sensíveis à Atenção Primária (ajustada por idade)"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+requer_arquivo: data-raw/referencia/sih_rd_2025.csv
+nome: "Taxa de internação no SUS por condições sensíveis à Atenção Primária (ICSAP) de pessoas com 60 anos ou mais, ajustada por idade"
+painel: 2
+tipo: servico
+unidade: "por 1.000"
+multiplicador: 1000
+fonte_curta: "SIH-SUS (microdados); MS"
+eixo_x: "Pessoas-ano de 60+ (padronizadas)"
+rotulo_contagem: "internações por ICSAP em 2023–2025"
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Internações de residentes 60+ por doenças que, em geral, a Atenção Primária resolve ou evita a tempo (pneumonia, insuficiência cardíaca, AVC, diabetes, hipertensão, infecção urinária e outras), por 1.000 pessoas de 60+ por ano, ajustadas por idade. Conta internações (AIH), não pessoas."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "Internações (AIH tipo 1, sem as de continuidade) de residentes 60+ com diagnóstico principal da Lista Brasileira de ICSAP, processadas de jan/2023 a dez/2025, em hospitais de qualquer UF."
+denominador: "Pessoas-ano de 60+ (estimativas do Ministério da Saúde 2023, 2024 e 2025), padronizadas pela taxa de ICSAP da Paraíba em cada faixa (60–69, 70–79, 80+)."
+fonte_numerador: "SIH-SUS/DATASUS, AIH reduzidas (arquivos RD de todas as UFs), lidas no GitHub Actions; Lista Brasileira de ICSAP (Portaria SAS/MS nº 221/2008)."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo 2000–2025 (TabNet ibge/cnv/popsvs2024br)."
+competencia: "2023–2025 (média anual, ano de processamento)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores (dá a taxa ajustada do território)."
+comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
+cuidados:
+  - "É um sinal de alerta sobre o acesso e a resolutividade da Atenção Primária, não uma medida direta da sua qualidade: também pesa a oferta de leitos e o perfil de adoecimento."
+  - "Só SUS: onde há mais plano de saúde, a taxa SUS é menor sem que haja menos internação."
+  - "Os microdados são conferidos com o TabNet a cada atualização; diferenças de até 0,1% por faixa etária são aceitas e publicadas (ver Conferência com o TabNet)."
+  - "Ano de processamento da AIH, não de internação."
