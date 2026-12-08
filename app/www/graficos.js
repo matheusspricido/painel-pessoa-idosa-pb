@@ -157,8 +157,8 @@ function desenhaEvolucao(m, tentativa) {
   const ult = m.x[m.x.length - 1];
   const series = m.series.map((s, k) => m.tipo === 'linha'
     ? { type: 'line', name: s.nome, data: s.dados, smooth: false, symbolSize: 4,
-        lineStyle: { width: k === 0 ? 2.5 : 1.5, type: k === 0 ? 'solid' : 'dashed' },
-        itemStyle: { color: k === 0 ? '#0E5A7A' : '#C8553D' },
+        lineStyle: { width: s.largura || (k === 0 ? 2.5 : 1.5), type: s.tracejado || (k === 0 ? 'solid' : 'dashed') },
+        itemStyle: { color: s.cor || (k === 0 ? '#0E5A7A' : '#C8553D') },
         markLine: (k === 0 && m.marca) ? { silent: true, symbol: 'none', lineStyle: { color: '#F2A541', width: 2 },
           label: { formatter: m.marca.texto, position: 'insideEndTop', color: '#55626A' }, data: [{ xAxis: m.marca.x }] } : undefined,
         markArea: (k === 0 && m.preliminar) ? { silent: true, itemStyle: { color: 'rgba(242,165,65,0.12)' },
