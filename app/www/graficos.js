@@ -116,7 +116,11 @@ const PARAM_INICIAIS = (function () {
         linha(m.lim998sup, '99,8%', '#0E5A7A', 'solid'), linha(m.lim998inf, '99,8% inf', '#B5562A', 'solid'),
         { type: 'line', data: [], markLine: { silent: true, symbol: 'none', lineStyle: { color: '#1F2A30', width: 1.5, type: 'solid' },
           label: { formatter: 'Paraíba: ' + fmt(m.p0, m.unidade), position: 'insideStartTop' }, data: [{ yAxis: m.p0 }] } }
-      ].concat(m.abc == null ? [] : [{ type: 'line', data: [], markLine: { silent: true, symbol: 'none',
+      ].concat(m.meta == null ? [] : [{ type: 'line', data: [], markLine: { silent: true, symbol: 'none',
+          lineStyle: { color: '#2E7D5B', width: 2.5, type: 'solid' },
+          label: { formatter: 'Meta oficial: ' + fmt(m.meta, m.unidade), position: 'insideEndTop', color: '#2E7D5B', fontWeight: 700,
+                   backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3] }, data: [{ yAxis: m.meta }] } }])
+      .concat(m.abc == null ? [] : [{ type: 'line', data: [], markLine: { silent: true, symbol: 'none',
           lineStyle: { color: '#2E7D5B', width: 1.5, type: [6, 4] },
           label: { formatter: 'Alcançável na PB: ' + fmt(m.abc, m.unidade), position: 'insideEndBottom', color: '#2E7D5B', backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3] }, data: [{ yAxis: m.abc }] } }])
       .concat(pontos),
