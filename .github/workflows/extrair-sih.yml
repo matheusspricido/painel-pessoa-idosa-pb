@@ -69,6 +69,7 @@ jobs:
             cp "baixados/sih-$a/sih_rd_$a.csv" data-raw/referencia/
             cp "baixados/sih-$a/sih_rd_conferencia_$a.csv" data-raw/referencia/
             cp "baixados/sih-$a/sih_rd_uf_$a.csv" data-raw/referencia/
+            cp "baixados/sih-$a/sih_rd_fluxo_$a.csv" data-raw/referencia/
           done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
