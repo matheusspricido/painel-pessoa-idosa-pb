@@ -145,6 +145,12 @@ a{color:var(--pa-azul)}
 .subtitulo{color:#55626A;margin-bottom:4px}
 .chip{display:inline-block;background:#EEF4F6;color:var(--pa-azul);border-radius:14px;padding:2px 10px;font-size:.8rem;margin:0 6px 4px 0}
 .alerta-qualidade{background:#FBEDE8;border-left:4px solid var(--pa-terra);padding:8px 12px;border-radius:6px;font-size:.85rem;margin-bottom:10px}
+.cit-bloco{border:1px solid #E7E2D6;border-radius:8px;padding:10px 12px;margin:8px 0;background:#FBFCFD}
+.cit-bloco .cit-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.cit-bloco .cit-cab b{color:#0E5A7A;font-size:.9rem}
+.cit-texto{font-size:.93rem;line-height:1.55;overflow-wrap:anywhere}
+.cit-texto.cod{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;white-space:pre-wrap}
+.cit-metodos li{margin-bottom:4px}
 .rodape{font-size:.8rem;color:#55626A;border-top:1px solid #E7E2D6;margin-top:18px;padding:12px 4px}
 .vg-cab{background:var(--pa-azul-fundo);color:#fff;border-radius:14px;padding:26px 30px 22px;margin-bottom:18px;position:relative;overflow:hidden}
 .vg-cab::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:var(--pa-sol);opacity:.9}
@@ -338,6 +344,46 @@ ui <- page_navbar(
     )
   ),
   nav_panel(
+    "Como citar", value = "citar",
+    card(
+      h4("Como citar o painel", style = "color:#0E5A7A"),
+      p("O painel pode ser usado em artigos, trabalhos de conclusão, dissertações, notas técnicas, relatórios de gestão e apresentações. ",
+        "Cite o painel e, sempre que possível, também a fonte primária do dado (SIM, SIH, SINAN, IBGE, SIAPS etc.). ",
+        "A data de acesso abaixo é a de hoje; troque pela data em que você consultou o dado."),
+      uiOutput("cit_painel")
+    ),
+    card(
+      h5("Citar um indicador"),
+      p(class = "text-muted", "Escolha o indicador e o período usados no seu texto. Sai a frase de fonte para tabela ou figura, ",
+        "a referência da fonte primária e um link que abre o painel exatamente nesse indicador."),
+      layout_columns(col_widths = c(6, 3, 3),
+        selectInput("cit_ind", "Indicador", escolhas, selected = names(catalogo)[1]),
+        uiOutput("cit_per_ui"),
+        selectInput("cit_muni", "Município (opcional)", c("Nenhum", sort(muni$nome)))),
+      uiOutput("cit_indicador")
+    ),
+    card(
+      h5("Boas práticas ao usar os números"),
+      tags$ul(
+        tags$li("Informe o período e o recorte (território, sexo, faixa etária) junto de cada número."),
+        tags$li("Dados do ano mais recente do SIM e do SINAN são preliminares e podem mudar; informe a versão do painel e a data de acesso."),
+        tags$li("Taxas de município pequeno oscilam muito: prefira janelas de 3 anos ou a média móvel e mencione o selo 'instável' quando aparecer."),
+        tags$li("Valores de Brasil, Nordeste e UFs nas taxas são padronizados pela estrutura etária de 60+ da Paraíba; diga isso ao compará-los."),
+        tags$li("A linha 'alcançável na PB' (método ABC) é referência, não meta oficial. Só a vacina contra influenza tem meta oficial (90%)."),
+        tags$li("Não classifique municípios como bons ou ruins a partir do painel sem meta ou classificação oficial.")
+      ),
+      h5("Métodos usados no painel"),
+      tags$ul(class = "cit-metodos",
+        tags$li("Gráfico de funil: SPIEGELHALTER, D. J. Funnel plots for comparing institutional performance. ", tags$em("Statistics in Medicine"), ", v. 24, n. 8, p. 1185-1202, 2005."),
+        tags$li("Referência alcançável (ABC): KIEFE, C. I. et al. Identifying achievable benchmarks of care: concepts and methodology. ", tags$em("International Journal for Quality in Health Care"), ", v. 10, n. 5, p. 443-447, 1998."),
+        tags$li("Lista de condições sensíveis à Atenção Primária: BRASIL. Ministério da Saúde. Secretaria de Atenção à Saúde. Portaria nº 221, de 17 de abril de 2008.")
+      ),
+      p(tags$small("Fórmula, numerador, denominador, fonte e cuidados de cada indicador estão na ficha técnica, na aba Indicadores. ",
+                   "O código e o registro de decisões ficam no ",
+                   tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank", "repositório aberto"), "."))
+    )
+  ),
+  nav_panel(
     "Sobre",
     card(
       h4("Sobre o painel", style = "color:#0E5A7A"),
@@ -379,7 +425,7 @@ server <- function(input, output, session) {
     if (!is.null(q$per) && !identical(q$aba, "comparar")) periodo_pendente(q$per)
     if (!is.null(q$recorte)) recorte_pendente(list(ind = if (is.null(q$ind)) "pct_60" else q$ind, rec = q$recorte))
     if (!is.null(q$terr) && q$terr %in% unlist(escolhas_terr)) updateSelectInput(session, "vg_terr", selected = q$terr)
-    if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores", "comparar")) nav_select("abas", q$aba)
+    if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores", "comparar", "citar")) nav_select("abas", q$aba)
     if (identical(q$aba, "comparar")) {
       if (!is.null(q$cmp)) { v <- intersect(strsplit(q$cmp, ",", fixed = TRUE)[[1]], unlist(escolhas_terr)); if (length(v)) updateSelectizeInput(session, "cmp_terr", selected = head(v, 5)) }
       if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "cmp_ind", selected = q$ind)
@@ -437,7 +483,9 @@ server <- function(input, output, session) {
 
   observe({
     req(url_pronta())
-    if (identical(input$abas, "visao"))
+    if (identical(input$abas, "citar"))
+      session$sendCustomMessage("url", list(aba = "citar"))
+    else if (identical(input$abas, "visao"))
       session$sendCustomMessage("url", list(aba = "visao", terr = input$vg_terr))
     else if (identical(input$abas, "comparar"))
       session$sendCustomMessage("url", list(aba = "comparar", cmp = paste(input$cmp_terr, collapse = ","), ind = input$cmp_ind,
@@ -447,6 +495,88 @@ server <- function(input, output, session) {
       session$sendCustomMessage("url", list(aba = "indicadores", ind = input$ind, per = if (!is.null(input$periodo) && input$periodo != periodos_ind()[1]) input$periodo, recorte = input$recorte, macro = input$macro,
                                             regiao = input$regiao, muni = input$muni))
   })
+  # ---- Como citar ----
+  URL_PAINEL <- "https://matheusspricido.github.io/painel-pessoa-idosa-pb/"
+  mes_abnt <- c("jan.", "fev.", "mar.", "abr.", "maio", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez.")
+  mes_van  <- c("jan", "fev", "mar", "abr", "maio", "jun", "jul", "ago", "set", "out", "nov", "dez")
+  hoje <- function() { d <- Sys.Date(); list(d = as.integer(format(d, "%d")), m = as.integer(format(d, "%m")), a = format(d, "%Y")) }
+  ano_versao <- sub(".*/", "", versao$gerado_em)
+  bloco_cit <- function(rotulo, id_txt, conteudo, cod = FALSE)
+    div(class = "cit-bloco",
+        div(class = "cit-cab", tags$b(rotulo),
+            tags$button(type = "button", class = "btn btn-outline-primary btn-sm cit-copiar", `data-alvo` = id_txt, icon("copy"), " Copiar")),
+        div(id = id_txt, class = paste("cit-texto", if (cod) "cod"), conteudo))
+
+  output$cit_painel <- renderUI({
+    h <- hoje(); v <- versao$versao
+    tagList(
+      bloco_cit("ABNT (NBR 6023:2018)", "cit_abnt", tagList(
+        "SPRICIDO, Matheus. ", tags$strong("Paraíba Amiga da Pessoa Idosa"), ": painel de indicadores. Versão ", v, ". João Pessoa, ", ano_versao,
+        ". Painel eletrônico. Disponível em: ", URL_PAINEL, ". Acesso em: ", h$d, " ", mes_abnt[h$m], " ", h$a, ".")),
+      bloco_cit("Vancouver", "cit_van", paste0(
+        "Spricido M. Paraíba Amiga da Pessoa Idosa: painel de indicadores [Internet]. Versão ", v, ". João Pessoa: [s.n.]; ", ano_versao,
+        " [citado ", h$a, " ", mes_van[h$m], " ", h$d, "]. Disponível em: ", URL_PAINEL)),
+      bloco_cit("APA (7ª ed.)", "cit_apa", tagList(
+        "Spricido, M. (", ano_versao, "). ", tags$em("Paraíba Amiga da Pessoa Idosa: Painel de indicadores"), " (Versão ", v, ") [Painel de dados]. ", URL_PAINEL)),
+      bloco_cit("BibTeX", "cit_bib", paste0(
+        "@misc{spricido", ano_versao, "painel,\n",
+        "  author       = {Spricido, Matheus},\n",
+        "  title        = {Para{\\'\\i}ba Amiga da Pessoa Idosa: painel de indicadores},\n",
+        "  year         = {", ano_versao, "},\n",
+        "  version      = {", v, "},\n",
+        "  howpublished = {\\url{", URL_PAINEL, "}},\n",
+        "  note         = {Acesso em: ", h$d, " ", mes_abnt[h$m], " ", h$a, "}\n}"), cod = TRUE)
+    )
+  })
+
+  ref_primaria <- function(id) {
+    h <- hoje(); ac <- paste0(" Acesso em: ", h$d, " ", mes_abnt[h$m], " ", h$a, ".")
+    tab <- "Disponível em: http://tabnet.datasus.gov.br."
+    refs <- list(
+      SIM   = paste0("BRASIL. Ministério da Saúde. Sistema de Informações sobre Mortalidade (SIM). Brasília, DF: DATASUS. ", tab, ac),
+      SIH   = paste0("BRASIL. Ministério da Saúde. Sistema de Informações Hospitalares do SUS (SIH/SUS). Brasília, DF: DATASUS. ", tab, ac),
+      SINAN = paste0("BRASIL. Ministério da Saúde. Sistema de Informação de Agravos de Notificação (SINAN): violência interpessoal/autoprovocada. Brasília, DF: DATASUS. ", tab, ac),
+      CNES  = paste0("BRASIL. Ministério da Saúde. Cadastro Nacional de Estabelecimentos de Saúde (CNES). Brasília, DF: DATASUS. ", tab, ac),
+      PNI   = paste0("BRASIL. Ministério da Saúde. Sistema de Informação do Programa Nacional de Imunizações (SI-PNI/RNDS): microdados de vacinação. Brasília, DF: Ministério da Saúde.", ac),
+      SIAPS = paste0("BRASIL. Ministério da Saúde. Secretaria de Atenção Primária à Saúde. Sistema de Informação para a Atenção Primária à Saúde (Siaps): relatórios públicos. Brasília, DF: Ministério da Saúde.", ac),
+      MS    = paste0("BRASIL. Ministério da Saúde. Estimativas populacionais por município, idade e sexo, 2000-2025. Brasília, DF: DATASUS. ", tab, ac),
+      IBGE  = paste0("IBGE. Censo Demográfico 2022. Rio de Janeiro: IBGE, 2023. Disponível em: https://sidra.ibge.gov.br.", ac))
+    fc <- fonte_curta(id); chaves <- character()
+    if (grepl("SIM", fc)) chaves <- c(chaves, "SIM"); if (grepl("SIH", fc)) chaves <- c(chaves, "SIH")
+    if (grepl("SINAN", fc)) chaves <- c(chaves, "SINAN"); if (grepl("CNES", fc)) chaves <- c(chaves, "CNES")
+    if (grepl("PNI", fc)) chaves <- c(chaves, "PNI"); if (grepl("SIAPS", fc)) chaves <- c(chaves, "SIAPS")
+    if (grepl("IBGE", fc)) chaves <- c(chaves, "IBGE")
+    if (grepl("(^|; )MS$", fc) || grepl("Estimativas populacionais do Ministério", paste(catalogo[[id]]$fonte_denominador, ""))) chaves <- c(chaves, "MS")
+    unname(unlist(refs[unique(chaves)]))
+  }
+
+  output$cit_per_ui <- renderUI({
+    ps <- unique(dados_ind(input$cit_ind)$periodo); ps <- c(ps[1], sort(ps[-1], decreasing = TRUE))
+    selectInput("cit_per", "Período", ps, selected = ps[1])
+  })
+
+  output$cit_indicador <- renderUI({
+    id <- input$cit_ind; f <- catalogo[[id]]; req(f)
+    per <- if (!is.null(input$cit_per) && input$cit_per %in% dados_ind(id)$periodo) input$cit_per else unique(dados_ind(id)$periodo)[1]
+    h <- hoje()
+    q <- c(aba = "indicadores", ind = id, per = if (per != unique(dados_ind(id)$periodo)[1]) per,
+           muni = if (!is.null(input$cit_muni) && input$cit_muni != "Nenhum") input$cit_muni)
+    link <- paste0(URL_PAINEL, "?", paste(names(q), vapply(q, utils::URLencode, "", reserved = TRUE), sep = "=", collapse = "&"))
+    terr_txt <- if (!is.null(input$cit_muni) && input$cit_muni != "Nenhum") paste0(input$cit_muni, " (PB)") else "Paraíba e municípios"
+    prim <- ref_primaria(id)
+    tagList(
+      bloco_cit("Fonte para tabela ou figura", "cit_fonte", paste0(
+        "Fonte: ", if (f$tipo == "censo") "IBGE, Censo Demográfico 2022" else paste0(fonte_curta(id), ", ", per), ". Elaborado a partir do painel Paraíba Amiga da Pessoa Idosa, versão ", versao$versao,
+        " (Spricido, ", ano_versao, "). Indicador: ", f$nome, ". Território: ", terr_txt, ". Acesso em: ", h$d, " ", mes_abnt[h$m], " ", h$a, ".")),
+      bloco_cit("Fonte primária do dado (citar também, ABNT)", "cit_prim", lapply(prim, function(r) div(r, style = "margin-bottom:6px"))),
+      p(class = "text-muted small", "Detalhe da seleção usada: ", f$fonte_numerador,
+        if (!is.null(f$fonte_denominador) && !f$fonte_denominador %in% c("Mesma fonte.", f$fonte_numerador)) paste0(" Denominador: ", f$fonte_denominador)),
+      bloco_cit("Link direto para este indicador", "cit_link", link),
+      if (!is.null(f$situacao) && f$situacao != "definitivo")
+        p(class = "text-muted small", "Situação deste indicador: ", f$situacao, ". Informe isso no texto.")
+    )
+  })
+
   observeEvent(input$copiar, session$sendCustomMessage("copiar_link", list()))
   observeEvent(input$copiar_vg, session$sendCustomMessage("copiar_link", list()))
   observeEvent(input$link_copiado, showNotification("Link copiado.", duration = 3))
