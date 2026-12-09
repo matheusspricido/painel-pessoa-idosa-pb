@@ -1,0 +1,38 @@
+id: icsap_prop_60
+bloco: Internações e mortalidade
+ordem: 14.6
+nome_curto: "Proporção das internações que são por condições sensíveis à Atenção Primária"
+recortes: [sexo]
+comparacao: funil
+comparar_porte: true
+requer_arquivo: data-raw/referencia/sih_rd_2025.csv
+nome: "Proporção das internações SUS de pessoas com 60 anos ou mais que são por condições sensíveis à Atenção Primária (ICSAP)"
+painel: 2
+tipo: servico
+unidade: "%"
+multiplicador: 100
+fonte_curta: "SIH-SUS (microdados)"
+eixo_x: "Internações SUS de pessoas de 60+"
+rotulo_contagem: "internações por ICSAP em 2023–2025"
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "De cada 100 internações SUS de residentes 60+, quantas foram por doenças que, em geral, a Atenção Primária resolve ou evita a tempo. Diferente da taxa por população, esta proporção desconta o quanto cada município usa o hospital."
+formula: "internações por ICSAP ÷ todas as internações × 100"
+numerador: "Internações (AIH tipo 1) de residentes 60+ com diagnóstico principal da Lista Brasileira de ICSAP, processadas de jan/2023 a dez/2025, em hospitais de qualquer UF."
+denominador: "Todas as internações (AIH tipo 1) de residentes 60+ no mesmo período."
+fonte_numerador: "SIH-SUS/DATASUS, AIH reduzidas (arquivos RD de todas as UFs), lidas no GitHub Actions; Lista Brasileira de ICSAP (Portaria SAS/MS nº 221/2008)."
+fonte_denominador: "SIH-SUS/DATASUS, AIH reduzidas, mesma seleção sem filtro de diagnóstico."
+competencia: "2023–2025 (ano de processamento)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma das internações por ICSAP ÷ soma de todas as internações."
+comparacao_texto: "Funil contra a Paraíba. A linha verde mostra a proporção já alcançada pelos municípios com as menores proporções."
+cuidados:
+  - "Proporção baixa também pode vir de muitas internações por outras causas (por exemplo, cirurgias eletivas), não só de boa Atenção Primária: leia junto com a taxa por população."
+  - "Os microdados são conferidos com o TabNet a cada atualização (diferença aceita de até 0,1% por faixa etária, publicada)."
+  - "Ano de processamento da AIH, não de internação."
+referencia:
+  nivel: "sem_meta"
+  texto: "Sem meta oficial: a Portaria SAS/MS nº 221/2008 só define a lista. A linha \"alcançável na PB\" mostra a menor proporção que os municípios da Paraíba já atingem; usa a proporção, e não a taxa por população, porque a proporção desconta o acesso ao hospital (teste de 09/12/2026: a taxa de ICSAP e a taxa de internação geral têm correlação de 0,87 entre os municípios). Testes da referência da proporção: o grupo de municípios que a define interna idosos no mesmo ritmo da Paraíba (99,8 contra 103,3 por 1.000), e o valor é estável (15,8% a 18,7% em cada ano de 2023 a 2025; intervalo de reamostragem de 17,0% a 19,2%)."
+  fonte: "Ministério da Saúde/SAS, Portaria nº 221/2008; Kiefe et al., Int J Qual Health Care, 1998"
+  url: "https://bvsms.saude.gov.br/bvs/saudelegis/sas/2008/prt0221_17_04_2008.html"
+  abc: "menor"

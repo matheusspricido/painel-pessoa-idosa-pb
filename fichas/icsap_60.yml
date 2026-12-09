@@ -33,6 +33,6 @@ cuidados:
   - "Ano de processamento da AIH, não de internação."
 referencia:
   nivel: "sem_meta"
-  texto: "Sem meta oficial: a Portaria SAS/MS nº 221/2008 só define a lista. A referência alcançável para taxas populacionais exige um ajuste estatístico adicional e ainda não foi aplicada (pendência registrada)."
+  texto: "Sem meta oficial: a Portaria SAS/MS nº 221/2008 só define a lista. O painel testou uma referência alcançável para esta taxa e não a publica: os municípios com as menores taxas também internam muito menos por qualquer causa (o grupo de 43 municípios que definiria a referência interna 65,9 por 1.000, contra 103,3 da Paraíba; correlação de 0,87 entre as duas taxas), ou seja, a taxa baixa mede em boa parte a falta de acesso ao hospital. A referência alcançável está no indicador \"Proporção das internações que são por condições sensíveis à Atenção Primária\"."
   fonte: "Ministério da Saúde/SAS, Portaria nº 221/2008"
   url: "https://bvsms.saude.gov.br/bvs/saudelegis/sas/2008/prt0221_17_04_2008.html"

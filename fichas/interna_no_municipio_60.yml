@@ -1,0 +1,37 @@
+id: interna_no_municipio_60
+bloco: Internações e mortalidade
+ordem: 17
+nome_curto: "Internações feitas no próprio município"
+recortes: []
+comparacao: posicao
+comparar_porte: true
+requer_arquivo: data-raw/referencia/sih_rd_fluxo_2025.csv
+nome: "Proporção das internações SUS de pessoas com 60 anos ou mais feitas em hospital do próprio município de residência"
+painel: 2
+tipo: rede
+unidade: "%"
+multiplicador: 100
+fonte_curta: "SIH-SUS (microdados)"
+eixo_x: "Internações SUS de pessoas de 60+"
+versao_formula: "1.0"
+situacao: definitivo
+o_que_mede: "Mostra quanto das internações dos idosos acontece dentro do próprio município. Em município pequeno, sem hospital, é esperado ficar perto de 0%."
+formula: "internações no destino indicado ÷ todas as internações de residentes × 100"
+numerador: "Internações (AIH tipo 1) de residentes 60+ em hospital localizado no próprio município de residência, processadas de jan/2023 a dez/2025."
+denominador: "Todas as internações (AIH tipo 1) de residentes 60+ no mesmo período, em hospitais de qualquer UF."
+fonte_numerador: "SIH-SUS/DATASUS, AIH reduzidas (arquivos RD de todas as UFs): município de residência (MUNIC_RES) × município do hospital (MUNIC_MOV)."
+fonte_denominador: "SIH-SUS/DATASUS, AIH reduzidas, mesma seleção."
+competencia: "2023–2025 (ano de processamento)"
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores."
+comparacao_texto: "Posição entre os municípios, sem funil: o valor depende sobretudo de existir hospital no território, não do acaso."
+cuidados:
+  - "Conta internações SUS, não pessoas; internações em hospital privado sem SUS não entram."
+  - "Ano de processamento da AIH."
+  - "O denominador inclui as poucas internações com sexo ignorado (até 0,1%), que ficam fora da base por sexo usada no ICSAP."
+  - "Com o município em destaque, o quadro \"Para onde vão\" mostra os principais municípios de destino."
+referencia:
+  nivel: "sem_meta"
+  texto: "Sem meta oficial. A organização das redes por região de saúde (Decreto nº 7.508/2011) espera que a maior parte da atenção hospitalar de média complexidade se resolva na própria região, mas não fixa percentual."
+  fonte: "Decreto nº 7.508/2011"
+  url: "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/decreto/d7508.htm"

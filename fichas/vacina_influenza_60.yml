@@ -1,0 +1,39 @@
+id: vacina_influenza_60
+bloco: Cuidado na Atenção Primária
+ordem: 10.5
+nome_curto: "Vacinação contra influenza (60+)"
+recortes: []
+comparacao: funil
+comparar_porte: true
+requer_arquivo: data-raw/intermediario/vacina.csv
+nome: "Cobertura vacinal contra influenza em pessoas com 60 anos ou mais"
+painel: 1
+tipo: servico
+unidade: "%"
+multiplicador: 100
+fonte_curta: "SI-PNI/RNDS; MS"
+eixo_x: "Pessoas de 60+ (estimativa do MS)"
+rotulo_contagem: "pessoas vacinadas"
+versao_formula: "1.0"
+situacao: preliminar
+competencia: "ano civil"
+o_que_mede: "Parte das pessoas de 60 anos ou mais de cada município que tomou ao menos uma dose da vacina contra influenza no ano. É o único indicador do painel com meta oficial para a pessoa idosa: 90%."
+formula: "pessoas de 60+ vacinadas no ano ÷ população estimada de 60+ × 100"
+numerador: "Pessoas distintas (código anonimizado do paciente) com ao menos uma dose da vacina influenza no ano civil, com 60 anos ou mais na data da vacina, residentes no município; registros apagados da RNDS excluídos."
+denominador: "Estimativa populacional do Ministério da Saúde de pessoas de 60+ do mesmo ano (se o ano ainda não tem estimativa, a mais recente)."
+fonte_numerador: "Microdados de vacinação do SI-PNI/RNDS (OpenDataSUS), lidos com o pacote healthbR; arquivos da Paraíba."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo (TabNet ibge/cnv/popsvs2024br)."
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma das pessoas vacinadas ÷ soma da população de 60+."
+comparacao_texto: "Funil contra a Paraíba e linha da meta oficial de 90%. Aqui, e só aqui, o painel diz se o território atingiu a meta."
+cuidados:
+  - "Conta pessoas, não doses; quem se vacinou em outro estado pode não entrar (os arquivos usados são os da Paraíba)."
+  - "Cobertura acima de 100% pode acontecer quando a estimativa populacional está abaixo da população real."
+  - "O ano em curso aparece como parcial até dezembro; dados da RNDS sofrem atualização."
+  - "O painel oficial do Ministério pode diferir por regra de contagem (doses × pessoas) e data de extração."
+referencia:
+  nivel: "meta_oficial"
+  texto: "Meta oficial do Ministério da Saúde: vacinar ao menos 90% das pessoas de 60 anos ou mais contra a influenza a cada ano (Nota Técnica nº 118/2025-CGICI/DPNI/SVSA/MS; Estratégia de vacinação contra a influenza 2026)."
+  fonte: "Ministério da Saúde/DPNI, Nota Técnica nº 118/2025-CGICI/DPNI/SVSA/MS"
+  url: "https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/notas-tecnicas/2025/nota-tecnica-no-118-2025-cgici-dpni-svsa-ms.pdf"
+  meta_valor: 90
