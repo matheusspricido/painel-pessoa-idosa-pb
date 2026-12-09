@@ -32,6 +32,7 @@ ufdados  <- if (file.exists("dados/uf.csv")) read.csv("dados/uf.csv", encoding =
   data.frame(indicador = character(0), nivel = character(0), local = character(0), sigla = character(0), regiao_uf = character(0),
              numerador = numeric(0), denominador = numeric(0), valor = numeric(0), posicao = numeric(0), periodo = character(0))
 ids_uf <- unique(ufdados$indicador)
+fluxo_mun <- if (file.exists("dados/fluxo_municipio.csv")) read.csv("dados/fluxo_municipio.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8") else NULL
 # rótulo de contagem acompanha o período escolhido (ex.: "óbitos em 2022–2024" → "óbitos em 2019")
 rot_cont <- function(id, per) { rc <- catalogo[[id]]$rotulo_contagem; if (is.null(rc)) return(NULL)
   if (!is.null(per) && grepl("^[0-9]{4}", per)) sub("[0-9]{4}–[0-9]{4}", sub(" .*$", "", per), rc) else rc }
@@ -40,10 +41,15 @@ nivel_ref <- c(contexto = "Indicador de contexto: sem meta", sem_meta = "Sem met
                classificacao = "Classificação oficial", meta_tendencia = "Meta nacional de tendência", historica = "Sem meta vigente (referência histórica)",
                norma = "Norma de habilitação (sem meta de cobertura)", meta_oficial = "Meta oficial")
 abc_de <- function(id) catalogo[[id]]$referencia$abc_valor
+meta_de <- function(id) catalogo[[id]]$referencia$meta_valor
+txt_meta <- function(id, v, per = NULL) { m <- meta_de(id); if (is.null(m) || is.na(v)) return(NULL)
+  if (!is.null(per) && grepl("parcial", per)) return(paste0("ano em curso: sem julgamento da meta de ", fmt_v(m, unid(id))))
+  if (v >= m) paste0("atingiu a meta de ", fmt_v(m, unid(id))) else paste0("abaixo da meta de ", fmt_v(m, unid(id))) }
 caixa_ref <- function(id) { r <- catalogo[[id]]$referencia; if (is.null(r)) return(NULL); u <- unid(id)
   div(class = "ref-box",
     div(class = "ref-nivel", nivel_ref[[r$nivel]]),
     div(r$texto),
+    if (!is.null(r$meta_n)) div(class = "ref-abc", paste0(r$meta_n, " de ", r$meta_total, " municípios atingiram a meta em ", r$meta_periodo, ".")),
     if (!is.null(r$abc_valor)) div(class = "ref-abc", paste0("Alcançável na PB: ", fmt_v(r$abc_valor, u), " — valor já atingido pelo grupo de ", r$abc_n,
       " municípios com ", if (r$abc == "menor") "menores" else "maiores", " valores que reúne pelo menos 10% do denominador da PB (método ABC, Kiefe e colaboradores, 1998), período ",
       r$abc_periodo, ". É referência, não meta: não classifica ninguém como bom ou ruim.")),
@@ -65,6 +71,9 @@ dados_ind <- function(id) {                      # carrega o indicador só quand
                                                     colClasses = c(cod = "character", nota = "character"),
                                                     encoding = "UTF-8", na.strings = "NA")
   cache[[id]]$nota[is.na(cache[[id]]$nota)] <- ""
+  # o período padrão da ficha vem primeiro (todo o app usa o primeiro período como padrão)
+  f <- catalogo[[id]]; pd <- if (length(f$periodos)) f$periodos[[1]] else f$competencia
+  if (!is.null(pd) && pd %in% cache[[id]]$periodo) cache[[id]] <- cache[[id]][order(cache[[id]]$periodo != pd), ]
   cache[[id]]
 }
 
@@ -190,6 +199,11 @@ a{color:var(--pa-azul)}
 .ref-nivel{font-weight:700;color:#2E7D5B;font-size:.86rem}
 .ref-abc{margin-top:4px;color:#1F4D38}
 .ref-fonte{margin-top:4px;font-size:.76rem;color:#55626A}
+.po-linha{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 60px 64px;gap:10px;align-items:center;padding:3px 0;font-size:.88rem}
+.po-barra{background:var(--pa-mar);height:12px;border-radius:6px;overflow:hidden}
+.po-barra div{background:var(--pa-azul);height:100%}
+.po-val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.po-n{color:#6A767C;text-align:right;font-size:.78rem}
 .cmp-wrap{overflow-x:auto}
 .cmp-tab{width:100%;border-collapse:collapse;font-size:.85rem}
 .cmp-tab th{position:sticky;top:0;background:#fff;color:var(--pa-azul);border-bottom:2px solid #E7E2D6;padding:6px 8px;text-align:right;vertical-align:bottom}
@@ -281,6 +295,7 @@ ui <- page_navbar(
       conditionalPanel(sprintf("['%s'].includes(input.ind)", paste(ids_serie, collapse = "','")),
         card(card_header("Evolução no tempo"), div(id = "evolucao", style = "height:340px"),
              tags$small(class = "text-muted", textOutput("nota_evolucao", inline = TRUE)))),
+      uiOutput("para_onde_ui"),
       uiOutput("evol_terr_ui"),
       uiOutput("uf_ui"),
       card(card_header("Recortes do indicador no território selecionado"), uiOutput("recortes_resumo")),
@@ -302,7 +317,7 @@ ui <- page_navbar(
                        options = list(maxItems = 5, plugins = list("remove_button"), placeholder = "Escolha até 5 territórios")),
         uiOutput("cmp_atalho"),
         selectInput("cmp_recorte", "Recorte", c("Total" = "total|total", "Homens" = "sexo|homens", "Mulheres" = "sexo|mulheres")),
-        selectInput("cmp_periodo", "Período", c("Mais recente de cada indicador" = "padrao", setNames(as.character(2025:2015), as.character(2025:2015)))),
+        selectInput("cmp_periodo", "Período", c("Mais recente de cada indicador" = "padrao", setNames(as.character(2026:2015), as.character(2026:2015)))),
         selectInput("cmp_ind", "Indicador do gráfico", escolhas, selected = "mort_60"),
         checkboxInput("cmp_br", "Mostrar Nordeste e Brasil (só com a mesma definição)", TRUE),
         downloadButton("cmp_baixar", "Baixar a tabela (CSV)", class = "btn-sm btn-outline-primary no-print"),
@@ -369,7 +384,7 @@ server <- function(input, output, session) {
       if (!is.null(q$cmp)) { v <- intersect(strsplit(q$cmp, ",", fixed = TRUE)[[1]], unlist(escolhas_terr)); if (length(v)) updateSelectizeInput(session, "cmp_terr", selected = head(v, 5)) }
       if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "cmp_ind", selected = q$ind)
       if (!is.null(q$rec) && q$rec %in% c("total|total", "sexo|homens", "sexo|mulheres")) updateSelectInput(session, "cmp_recorte", selected = q$rec)
-      if (!is.null(q$per) && q$per %in% as.character(2015:2025)) updateSelectInput(session, "cmp_periodo", selected = q$per)
+      if (!is.null(q$per) && q$per %in% as.character(2015:2026)) updateSelectInput(session, "cmp_periodo", selected = q$per)
     }
     if (!is.null(q$regiao)) regiao_pendente(q$regiao)
     if (!is.null(q$macro) && q$macro %in% muni$macro) updateSelectInput(session, "macro", selected = q$macro)
@@ -507,6 +522,7 @@ server <- function(input, output, session) {
   output$nota_lateral <- renderUI(tagList(hr(),
     tags$small(class = "text-muted d-block",
       if (eh_servico()) "Fora dos limites do funil indica diferença maior do que o acaso explicaria, não qualidade do serviço."
+      else if (grepl("^interna_n", input$ind)) "Fluxo de internação: o valor depende sobretudo de haver hospital no território, por isso a comparação mostra posição, sem funil. Destaque um município para ver para onde vão as internações."
       else if (ficha()$tipo == "rede") "Rede: o serviço é contado onde está o estabelecimento e atende moradores de outros municípios. Leia pela região e pela macro; a comparação mostra posição, não desempenho."
       else "Censo é contagem completa: não há margem de erro. A comparação mostra posição, não desempenho."),
     div(class = "mt-2", if (ficha()$situacao == "preliminar") tags$span(class = "badge text-bg-warning", "Dado preliminar")
@@ -518,7 +534,8 @@ server <- function(input, output, session) {
     c1 <- caixa(paste0(t$nome, if (recorte()$tipo != "total") paste0(" · ", recorte()$rotulo) else ""), fmt_v(lt$valor, u()),
                 paste(c(if (t$nivel != "uf") paste("Paraíba:", fmt_v(pb()$valor, u())) else "valor do estado",
                         if (recorte()$tipo == "total" && periodo() == periodos_ind()[1]) txt_br(input$ind, u()),
-                        if (recorte()$tipo == "total" && t$nivel == "uf" && periodo() == periodos_ind()[1]) pos_uf(input$ind)), collapse = " · "))
+                        if (recorte()$tipo == "total" && t$nivel == "uf" && periodo() == periodos_ind()[1]) pos_uf(input$ind),
+                        if (nrow(lt)) txt_meta(input$ind, lt$valor, periodo())), collapse = " · "))
     rc <- rot_cont(input$ind, periodo())
     c2 <- if (!is.null(rc)) caixa("Casos no período", fmt_n(lt$numerador), paste0(rc, nota, if (grepl("ajustada por idade", ficha()$nome)) " · taxa ajustada por idade" else ""))
           else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
@@ -570,6 +587,7 @@ server <- function(input, output, session) {
         xnome = paste(rotulo_x(input$ind), "(escala log)"), xnome_curto = rotulo_x(input$ind), rot_n = rot_cont(input$ind, periodo()),
         lim95sup = lim(1.96, 1), lim95inf = lim(1.96, -1), lim998sup = lim(3.09, 1), lim998inf = lim(3.09, -1),
         abc = if (!is.null(abc_de(input$ind)) && recorte()$tipo == "total" && periodo() == periodos_ind()[1]) abc_de(input$ind),
+        meta = meta_de(input$ind),
         nota = if (ph > 1) "Limites alargados: os municípios registram de formas muito diferentes" else "Limites do acaso"))
     } else {
       d$ri <- match(d$regiao_saude, regioes$regiao_saude) - 1
@@ -609,8 +627,9 @@ server <- function(input, output, session) {
       if (length(v)) itens[[length(itens) + 1]] <- list(nome = loc, valor = round(v[1], 4), ref = TRUE) }
     itens <- Filter(Negate(is.null), itens)
     session$sendCustomMessage("comparar", list(id = "ind_cmp", unidade = u(), pb = round(pb()$valor, 4), itens = itens,
-      linhas = if (!is.null(abc_de(id)) && recorte()$tipo == "total" && periodo() == periodos_ind()[1])
-        list(list(nome = "Alcançável na PB", valor = abc_de(id), cor = "#2E7D5B"))))
+      linhas = c(if (!is.null(abc_de(id)) && recorte()$tipo == "total" && periodo() == periodos_ind()[1])
+        list(list(nome = "Alcançável na PB", valor = abc_de(id), cor = "#2E7D5B")),
+        if (!is.null(meta_de(id))) list(list(nome = "Meta oficial", valor = meta_de(id), cor = "#2E7D5B")))))
   })
 
   # ---- Evolução ano a ano por território (períodos anuais da base longa) --------------------------
@@ -621,7 +640,7 @@ server <- function(input, output, session) {
     card(card_header(class = "d-flex justify-content-between align-items-center flex-wrap gap-2",
                      "Evolução ano a ano: território, município em destaque e Paraíba",
                      div(class = "d-flex gap-3 align-items-center", style = "font-weight:400;font-size:.85rem",
-                         checkboxInput("evol_mm3", "Média móvel de 3 anos", value = isolate(input$muni) != "Nenhum" && !is.null(isolate(input$muni))))),
+                         if (length(anos_ind()) >= 5) checkboxInput("evol_mm3", "Média móvel de 3 anos", value = isolate(input$muni) != "Nenhum" && !is.null(isolate(input$muni))))),
          div(id = "evol_terr", style = "height:340px"),
          tags$small(class = "text-muted", textOutput("evol_terr_nota", inline = TRUE)))
   })
@@ -635,23 +654,43 @@ server <- function(input, output, session) {
   }
   observe({
     req(identical(input$abas, "indicadores"), length(anos_ind()) >= 3, recorte()$tipo == "total")
-    b <- base_todos(); anos <- anos_ind(); mm3 <- isTRUE(input$evol_mm3); t <- territorio()
+    b <- base_todos(); anos <- anos_ind(); mm3 <- isTRUE(input$evol_mm3) && length(anos) >= 5; t <- territorio()
     alvos <- list(list(nome = "Paraíba", nivel = "uf", cod = "25", cor = "#1F2A30", largura = 2.5))
     if (t$nivel != "uf") alvos[[2]] <- list(nome = t$nome, nivel = t$nivel, cod = t$cod, cor = "#0E5A7A", largura = 2.5)
     if (input$muni != "Nenhum") alvos[[length(alvos) + 1]] <- list(nome = input$muni, nivel = "municipio",
                                                                    cod = muni$cod[muni$nome == input$muni], cor = "#F2A541", largura = 3)
     series <- lapply(alvos, function(a) { s <- serie_terr(b, a$nivel, a$cod, anos, mm3)
       list(nome = a$nome, dados = s$v, cor = a$cor, largura = a$largura, tracejado = "solid") })
-    rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(rot) - 2, "–", substr(rot, 3, 4)))
+    rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
     if (mm3) { keep <- -(1:2); rot <- rot[keep]; anos <- anos[keep]; series <- lapply(series, function(z) { z$dados <- z$dados[keep]; z }) }
-    pre <- anos[grepl("preliminar", anos)]
+    pre <- anos[grepl("preliminar|parcial", anos)]
     session$sendCustomMessage("evolucao", list(id = "evol_terr", tipo = "linha", x = rot, series = series, decimais = 1,
       preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = u()))
   })
   output$evol_terr_nota <- renderText(paste0(
-    "Cada ponto é um ano (ou, com a média móvel, a soma de 3 anos: numeradores ÷ denominadores). ",
+    if (length(anos_ind()) >= 5) "Cada ponto é um ano (ou, com a média móvel, a soma de 3 anos: numeradores ÷ denominadores). " else "Cada ponto é um ano. ",
     if (grepl("ajustada por idade", ficha()$nome)) "Taxas ajustadas por idade com a Paraíba do mesmo ano como padrão: a linha da Paraíba é a taxa bruta do ano e inclui o efeito do envelhecimento; para a tendência estadual sem esse efeito, veja o gráfico \"Evolução no tempo\". " else "",
-    "Em município pequeno, um ano isolado oscila muito: prefira a média móvel. Denominador: estimativas do Ministério da Saúde do próprio ano. Escolha um ano específico no seletor \"Período\" para ver o mapa e o funil daquele ano."))
+    "Em município pequeno, um ano isolado oscila muito", if (length(anos_ind()) >= 5) ": prefira a média móvel. " else ". ",
+    if (grepl("Estimativa|estimativa|pessoas-ano|Pessoas-ano|população", ficha()$denominador)) "Denominador: estimativas do Ministério da Saúde do próprio ano. " else "Denominador do próprio ano. ",
+    "Escolha um ano específico no seletor \"Período\" para ver o mapa e o funil daquele ano."))
+
+  # ---- Para onde vão: municípios onde os idosos do município em destaque se internam --------------
+  output$para_onde_ui <- renderUI({
+    if (is.null(fluxo_mun) || !grepl("^interna_n", input$ind)) return(NULL)
+    if (input$muni == "Nenhum") return(tags$small(class = "text-muted d-block mb-3",
+      "Escolha um município em destaque para ver para onde vão as internações dos idosos que moram nele."))
+    cod <- muni$cod[muni$nome == input$muni]; x <- fluxo_mun[fluxo_mun$cod7 == cod, ]; req(nrow(x))
+    x <- x[order(-x$n), ]; tot <- sum(x$n); top <- head(x, 8); resto <- tot - sum(top$n)
+    linhas <- lapply(seq_len(nrow(top)), function(k) { p <- top$n[k] / tot * 100
+      div(class = "po-linha", span(class = "po-nome", if (top$destino[k] == input$muni) paste(top$destino[k], "(o próprio município)") else top$destino[k]),
+          div(class = "po-barra", div(style = sprintf("width:%.1f%%", p))),
+          span(class = "po-val", paste0(formatC(p, format = "f", digits = 1, decimal.mark = ","), "%")), span(class = "po-n", fmt_n(top$n[k]))) })
+    card(card_header(paste0("Para onde vão as internações de idosos de ", input$muni)),
+         div(class = "po", linhas),
+         tags$small(class = "text-muted", paste0("Internações SUS de residentes 60+ em 2023–2025 (", fmt_n(tot), " no total), por município do hospital.",
+           if (resto > 0) paste0(" Outros destinos: ", fmt_n(resto), " internações.") else "",
+           " Fonte: SIH-SUS, microdados (residência × município do hospital).")))
+  })
 
   # ---- Paraíba entre as 27 UFs (mesma definição; taxas padronizadas pela estrutura etária da PB) -----
   output$uf_ui <- renderUI({
@@ -666,7 +705,8 @@ server <- function(input, output, session) {
     paste0("Mesma definição do painel, por UF de residência, ", x$periodo[1], ". ",
            if (u() == "%") "Proporção sem ajuste por idade. " else if (input$ind == "viol_notif_60") "Taxa bruta, sem ajuste por idade (como no painel). " else
              "Taxas padronizadas pela estrutura etária de 60+ da Paraíba (padronização direta): a Paraíba tem o mesmo valor do painel e as UFs ficam comparáveis entre si. Municípios e regiões usam padronização indireta contra a Paraíba; por isso a comparação de um município com o Brasil é aproximada. ",
-           "Laranja: Paraíba; azul: demais UFs do Nordeste; linhas: Nordeste e Brasil. Fonte: ", fonte_curta(input$ind), " (TabNet por UF).",
+           "Laranja: Paraíba; azul: demais UFs do Nordeste; linhas: Nordeste e Brasil. Fonte: ",
+           if (grepl("^icsap", input$ind)) "SIH-SUS, microdados por UF de residência (conferidos com o TabNet por UF)." else paste0(fonte_curta(input$ind), " (TabNet por UF)."),
            if (input$ind == "viol_notif_60") " Diferenças medem sobretudo quanto cada UF notifica." else "")
   })
   observe({
@@ -887,7 +927,8 @@ server <- function(input, output, session) {
                                                      else paste0(fmt_n(x$numerador), " de ", fmt_n(round(x$denominador)))),
         if (!is.na(x$posicao)) div(class = "cmp-n", paste0(x$posicao, "º de ", x$n_mun)),
         if (!is.na(x$funil)) div(class = "cmp-n", span(class = "cmp-dot", style = paste0("background:", cor_cl[[x$funil]])), curto[[x$funil]]),
-        if (isTRUE(x$instavel)) div(class = "cmp-n", style = "color:var(--pa-terra)", "instável"))
+        if (isTRUE(x$instavel)) div(class = "cmp-n", style = "color:var(--pa-terra)", "instável"),
+        if (!is.null(meta_de(id)) && x$nivel != "ref") div(class = "cmp-n", style = "color:#2E7D5B;font-weight:600", txt_meta(id, x$valor, per_cmp(todos()[[id]]))))
     }
     corpo <- lapply(blocos, function(bl) {
       ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
@@ -914,7 +955,8 @@ server <- function(input, output, session) {
     f <- catalogo[[input$cmp_ind]]
     paste0(if (f$tipo == "servico") "Barras finas: intervalo de 95% do próprio território (quanto o valor poderia variar só pelo acaso). " else
              "Contagem completa ou rede de serviços: sem margem de erro. ",
-           "Linha laranja: Paraíba; linha verde tracejada (quando houver): valor alcançável na PB. ", if (isTRUE(input$cmp_br)) "Nordeste e Brasil aparecem só quando a definição é a mesma. " else "",
+           "Linha laranja: Paraíba. ", if (!is.null(meta_de(input$cmp_ind))) "Linha verde: meta oficial. " else if (!is.null(abc_de(input$cmp_ind))) "Linha verde tracejada: valor alcançável na PB (referência, não meta). " else "",
+           if (isTRUE(input$cmp_br)) "Nordeste e Brasil aparecem só quando a definição é a mesma. " else "",
            "Período: ", if (f$tipo == "censo") "Censo 2022" else { pr <- per_cmp(todos()[[input$cmp_ind]]); if (is.na(pr)) "sem dado para o período escolhido" else pr },
            ". Fonte: ", fonte_curta(input$cmp_ind), ".")
   })
@@ -922,8 +964,9 @@ server <- function(input, output, session) {
     req(identical(input$abas, "comparar")); id <- input$cmp_ind; df <- cmp_df(); df <- df[df$id == id & !is.na(df$valor), ]
     pbv <- linha_cmp(id, "uf", "25")$valor; if (!length(pbv)) pbv <- NULL else pbv <- round(pbv, 4)
     session$sendCustomMessage("comparar", list(id = "cmp_graf", unidade = unid(id), pb = if (length(pbv)) round(pbv, 4) else NULL,
-      linhas = if (!is.null(abc_de(id)) && identical(input$cmp_periodo, "padrao") && cmp_rec()[1] == "total")
+      linhas = c(if (!is.null(abc_de(id)) && identical(input$cmp_periodo, "padrao") && cmp_rec()[1] == "total")
         list(list(nome = "Alcançável na PB", valor = abc_de(id), cor = "#2E7D5B")),
+        if (!is.null(meta_de(id))) list(list(nome = "Meta oficial", valor = meta_de(id), cor = "#2E7D5B"))),
       itens = lapply(seq_len(nrow(df)), function(k) list(nome = df$territorio[k], valor = round(df$valor[k], 4),
         lo = if (is.na(df$ic_inf[k])) NULL else round(df$ic_inf[k], 4), hi = if (is.na(df$ic_sup[k])) NULL else round(df$ic_sup[k], 4),
         ref = df$nivel[k] == "ref", n = if (is.na(df$numerador[k]) || catalogo[[id]]$tipo != "servico") NULL else fmt_n(df$numerador[k]),
@@ -933,22 +976,22 @@ server <- function(input, output, session) {
     b <- todos()[[input$cmp_ind]]; if (sum(eh_ano(unique(b$periodo))) < 3 || cmp_rec()[1] != "total") return(NULL)
     card(card_header(class = "d-flex justify-content-between align-items-center flex-wrap gap-2",
                      "Evolução ano a ano dos territórios escolhidos",
-                     div(style = "font-weight:400;font-size:.85rem", checkboxInput("cmp_mm3", "Média móvel de 3 anos", value = isolate(isTRUE(input$cmp_mm3))))),
+                     div(style = "font-weight:400;font-size:.85rem", if (sum(eh_ano(unique(b$periodo))) >= 5) checkboxInput("cmp_mm3", "Média móvel de 3 anos", value = isolate(isTRUE(input$cmp_mm3))))),
          div(id = "cmp_evol", style = "height:320px"),
          tags$small(class = "text-muted", "Cada ponto é um ano (ou a soma de 3 anos com a média móvel). Denominador do próprio ano. Município pequeno oscila muito de um ano para outro: prefira a média móvel."))
   })
   observe({
     req(identical(input$abas, "comparar"), cmp_rec()[1] == "total")
     id <- input$cmp_ind; b <- todos()[[id]]; anos <- sort(unique(b$periodo)[eh_ano(unique(b$periodo))]); req(length(anos) >= 3)
-    mm3 <- isTRUE(input$cmp_mm3); M <- mult(id); cores <- c("#0E5A7A", "#F2A541", "#C8553D", "#6FA3B8", "#1F2A30")
+    mm3 <- isTRUE(input$cmp_mm3) && length(anos) >= 5; M <- mult(id); cores <- c("#0E5A7A", "#F2A541", "#C8553D", "#6FA3B8", "#1F2A30")
     series <- lapply(seq_along(cmp_lista()), function(k) { t <- cmp_lista()[[k]]
       x <- b[b$nivel == t$nivel & b$cod == t$cod & b$recorte_tipo == "total" & b$periodo %in% anos, ]; x <- x[match(anos, x$periodo), ]
       v <- if (!mm3) round(x$valor, 4) else sapply(seq_along(anos), function(j) if (j < 3) NA else {
         d <- sum(x$denominador[(j - 2):j]); if (d > 0) round(sum(x$numerador[(j - 2):j]) / d * M, 4) else NA })
       list(nome = t$nome, dados = v, cor = if (t$nivel == "uf") "#1F2A30" else cores[k], largura = if (t$nivel == "uf") 2.5 else 2.5, tracejado = "solid") })
-    rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(rot) - 2, "–", substr(rot, 3, 4)))
+    rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
     if (mm3) { keep <- -(1:2); rot <- rot[keep]; anos <- anos[keep]; series <- lapply(series, function(z) { z$dados <- z$dados[keep]; z }) }
-    pre <- anos[grepl("preliminar", anos)]
+    pre <- anos[grepl("preliminar|parcial", anos)]
     session$sendCustomMessage("evolucao", list(id = "cmp_evol", tipo = "linha", x = rot, series = series, decimais = 1,
       preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = unid(id)))
   })
@@ -1049,6 +1092,8 @@ server <- function(input, output, session) {
         if (length(comp)) div(class = "c", paste(comp, collapse = " · ")),
         if (!is.null(pares)) div(class = "c", pares),
         if (!is.null(abc_de(id))) div(class = "c", style = "color:#2E7D5B", paste0("Alcançável na PB: ", fmt_v(abc_de(id), u), " (referência, não meta)")),
+        if (!is.null(meta_de(id))) div(class = "c", style = "color:#2E7D5B;font-weight:600", paste0("Meta oficial ", fmt_v(meta_de(id), u), ": ",
+                                      if (!is.na(l$valor) && l$valor >= meta_de(id)) "atingiu" else "não atingiu")),
         if (!is.null(sx)) div(class = "r", sx),
         extra,
         if (length(aviso)) div(class = "aviso", paste("⚠", paste(aviso, collapse = "; "))),
