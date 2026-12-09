@@ -113,15 +113,22 @@ caixa <- function(titulo, valor, sub = NULL) div(class = "caixa",
   div(class = "caixa-titulo", titulo), div(class = "caixa-valor", valor), if (!is.null(sub)) div(class = "caixa-sub", sub))
 
 estilo <- "
-:root{--pa-azul:#0E5A7A;--pa-sol:#F2A541;--pa-terra:#C8553D;--pa-areia:#FBFAF7;--pa-tinta:#1F2A30}
-body{background:var(--pa-areia)}
+:root{--pa-azul:#0E5A7A;--pa-azul-fundo:#0B4A65;--pa-mar:#E3EEF3;--pa-sol:#F2A541;--pa-terra:#C8553D;--pa-areia:#F4F7F9;--pa-tinta:#17262E;--pa-linha:#DCE4E9}
+body{background:var(--pa-areia);color:var(--pa-tinta);overflow-x:hidden}
+a{color:var(--pa-azul)}
+:focus-visible{outline:3px solid var(--pa-sol)!important;outline-offset:2px}
+.card{border-color:var(--pa-linha);box-shadow:none}
+.bslib-sidebar-layout>.sidebar{background:#fff;border-color:var(--pa-linha)}
+@media (max-width:576px){.marca small{display:none}.marca{font-size:.95rem}.marca img{width:30px;height:30px}}
 .navbar{background:#fff!important;border-bottom:3px solid var(--pa-sol)}
+.navbar .nav-link{font-weight:700}
+.navbar .nav-link.active{color:var(--pa-azul)!important}
 .marca{display:flex;align-items:center;gap:10px;color:var(--pa-azul);font-weight:700;line-height:1.1}
 .marca img{width:38px;height:38px}
 .marca small{display:block;font-weight:400;color:#55626A;font-size:.75rem}
 .caixas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 14px}
 @media (max-width:900px){.caixas{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.caixa{background:#fff;border:1px solid #E7E2D6;border-left:4px solid var(--pa-azul);border-radius:8px;padding:10px 14px}
+.caixa{background:#fff;border:1px solid var(--pa-linha);border-top:3px solid var(--pa-azul);border-radius:10px;padding:10px 14px}
 .caixa-titulo{font-size:.8rem;color:#55626A}
 .caixa-valor{font-size:1.5rem;font-weight:700;color:var(--pa-tinta);line-height:1.2}
 .caixa-sub{font-size:.78rem;color:#55626A}
@@ -130,10 +137,21 @@ body{background:var(--pa-areia)}
 .chip{display:inline-block;background:#EEF4F6;color:var(--pa-azul);border-radius:14px;padding:2px 10px;font-size:.8rem;margin:0 6px 4px 0}
 .alerta-qualidade{background:#FBEDE8;border-left:4px solid var(--pa-terra);padding:8px 12px;border-radius:6px;font-size:.85rem;margin-bottom:10px}
 .rodape{font-size:.8rem;color:#55626A;border-top:1px solid #E7E2D6;margin-top:18px;padding:12px 4px}
-.vg-cab{background:#fff;border:1px solid #E7E2D6;border-top:4px solid var(--pa-sol);border-radius:10px;padding:16px 20px;margin-bottom:14px}
-.vg-cab h3{color:var(--pa-azul);margin:0 0 4px}
-.vg-cab .sub{color:#55626A}
-.vg-bloco{color:var(--pa-azul);font-size:1.05rem;font-weight:700;margin:18px 0 8px;border-bottom:2px solid #E7E2D6;padding-bottom:4px}
+.vg-cab{background:var(--pa-azul-fundo);color:#fff;border-radius:14px;padding:26px 30px 22px;margin-bottom:18px;position:relative;overflow:hidden}
+.vg-cab::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:var(--pa-sol);opacity:.9}
+.vg-cab>*{position:relative;z-index:1;max-width:820px}
+.vg-cab .onde{font-size:.95rem;color:#CFE3EC}
+.vg-cab h3{color:#fff;font-size:clamp(1.9rem,4vw,2.8rem);font-weight:600;line-height:1.05;margin:2px 0 10px;letter-spacing:-.02em}
+.vg-num b,.caixa-valor,.vg-card .v,.cmp-num{font-variant-numeric:tabular-nums}
+.vg-cab .frase{font-size:clamp(1.05rem,2vw,1.3rem);line-height:1.4;color:#fff}
+.vg-cab .frase b{color:var(--pa-sol)}
+.vg-cab .sub{color:#CFE3EC;font-size:.9rem;margin-top:8px}
+.vg-cab .fontes{color:#9FC1CF;font-size:.76rem;margin-top:12px}
+@media (max-width:576px){.vg-cab{padding:20px 18px}.vg-cab::after{display:none}.vg-cab{border-top:6px solid var(--pa-sol)}
+  .marca small{display:none!important}.marca{font-size:.92rem!important}.marca img{width:28px!important;height:28px!important}
+  .navbar>.container-fluid{padding-left:10px;padding-right:10px;flex-wrap:nowrap}.navbar-toggler{padding:4px 8px;margin-left:6px}
+  .vg-num{grid-template-columns:1fr 1fr!important}.vg-num b{font-size:1.15rem!important}}
+.vg-bloco{color:var(--pa-tinta);font-size:1.3rem;font-weight:700;margin:28px 0 10px}
 .vg-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .vg-proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
 .vg-proj .graf{height:340px;width:100%}
@@ -149,16 +167,16 @@ body{background:var(--pa-areia)}
 .vg-causas .b{height:8px;background:#E9EEF0;border-radius:4px;overflow:hidden;margin-top:2px}
 .vg-causas .b i{display:block;height:100%;background:var(--pa-azul)}
 .vg-causas .p{text-align:right;font-weight:600;color:var(--pa-tinta)}
-.vg-card{background:#fff;border:1px solid #E7E2D6;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.vg-card{background:#fff;border:1px solid var(--pa-linha);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .vg-card .t{font-size:.85rem;color:#55626A;min-height:2.2em}
 .vg-card .v{font-size:1.6rem;font-weight:700;color:var(--pa-tinta);line-height:1.1}
 .vg-card .c{font-size:.78rem;color:#55626A}
 .vg-card .r{font-size:.78rem;color:var(--pa-azul)}
 .vg-card .aviso{font-size:.75rem;color:var(--pa-terra)}
 .vg-card a{font-size:.78rem}
-.vg-num{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.vg-num div{background:#fff;border:1px solid #E7E2D6;border-left:4px solid var(--pa-sol);border-radius:8px;padding:8px 12px}
-.vg-num b{display:block;font-size:1.25rem;color:var(--pa-tinta)}
+.vg-num{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:0;background:#fff;border:1px solid var(--pa-linha);border-radius:12px;overflow:hidden}
+.vg-num div{padding:12px 16px;border-right:1px solid var(--pa-linha);border-bottom:1px solid var(--pa-linha);margin:0 -1px -1px 0}
+.vg-num b{display:block;font-size:1.4rem;color:var(--pa-tinta);line-height:1.15}
 .vg-num em{display:block;font-style:normal;font-size:.8rem;font-weight:600;color:var(--pa-azul);margin:-2px 0 2px}
 .vg-num span{font-size:.78rem;color:#55626A}
 .vg-pos{position:relative;height:18px;margin:6px 4px 0}
@@ -169,7 +187,7 @@ body{background:var(--pa-areia)}
 @media print{.navbar,.bslib-sidebar-layout>.sidebar,.no-print,.rodape a{display:none!important}
   .vg-card,.vg-num div{break-inside:avoid}body{background:#fff}}
 .ref-box{background:#F1F7F3;border-left:4px solid #2E7D5B;border-radius:6px;padding:8px 12px;font-size:.84rem;margin:0 0 10px;color:#2A3A33}
-.ref-nivel{font-weight:700;color:#2E7D5B;font-size:.78rem;text-transform:uppercase;letter-spacing:.02em}
+.ref-nivel{font-weight:700;color:#2E7D5B;font-size:.86rem}
 .ref-abc{margin-top:4px;color:#1F4D38}
 .ref-fonte{margin-top:4px;font-size:.76rem;color:#55626A}
 .cmp-wrap{overflow-x:auto}
@@ -195,7 +213,9 @@ ui <- page_navbar(
   window_title = "Paraíba Amiga da Pessoa Idosa – Painel de indicadores",
   header = tags$head(tags$script(src = "echarts.min.js"), tags$script(src = "graficos.js"), tags$style(estilo)),
   theme = bs_theme(version = 5, primary = "#0E5A7A", secondary = "#C8553D", warning = "#F2A541",
-                   fg = "#1F2A30", bg = "#FFFFFF", base_font = font_collection("system-ui", "sans-serif")),
+                   fg = "#17262E", bg = "#FFFFFF", "font-size-base" = "0.98rem",
+                   base_font = font_link("Lexend", href = "https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap"),
+                   heading_font = font_link("Lexend", href = "https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap")),
   fillable = FALSE,
   id = "abas",
   nav_panel(
@@ -974,11 +994,13 @@ server <- function(input, output, session) {
       macro = paste0(sum(muni$macro == i$macro), " municípios"),
       uf = "223 municípios · 16 regiões de saúde · 3 macrorregiões")
     div(class = "vg-cab",
-      tags$h3(t$nome), div(class = "sub", hier),
-      div(class = "sub mt-1", paste0("População total: ", fmt_n(i$pop_total), " · pessoas com 60 anos ou mais: ", fmt_n(p60$numerador),
-                                     " (", fmt_v(p60$valor), ") · ", formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
-                                     " homens idosos para cada 100 mulheres idosas")),
-      div(class = "sub mt-1", tags$small("Fontes: IBGE, Censo 2022; SIAPS; SIM, SIH-SUS, SINAN e CNES (DATASUS); estimativas populacionais do Ministério da Saúde. Dados do Censo, SIM e SIH definitivos; dados da Atenção Primária preliminares.")))
+      div(class = "onde", hier),
+      tags$h3(t$nome),
+      div(class = "frase", "Aqui vivem ", tags$b(fmt_n(p60$numerador)), " pessoas com 60 anos ou mais, ", tags$b(fmt_v(p60$valor)), " da população."),
+      div(class = "sub", paste0("População total ", fmt_n(i$pop_total), ". Entre os idosos, ",
+                                formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
+                                " homens para cada 100 mulheres.")),
+      div(class = "fontes", "Fontes: IBGE, Censo 2022; SIAPS; SIM, SIH-SUS, SINAN e CNES (DATASUS); estimativas populacionais do Ministério da Saúde. Censo, SIM e SIH definitivos; Atenção Primária preliminar."))
   })
 
   output$vg_corpo <- renderUI({
