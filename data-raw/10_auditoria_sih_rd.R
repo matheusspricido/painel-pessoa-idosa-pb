@@ -65,23 +65,26 @@ executar <- function() {
                     "DIAG_PRINC","ANO_CMPT","MES_CMPT") %in% names(rd)))
     stopifnot(nrow(rd) > 0, all(as.integer(rd$ANO_CMPT) == ano),
               all(as.integer(rd$MES_CMPT) == mes))
-    rd |>
+    base <- rd |>
       transmute(residencia = as.character(MUNIC_RES), atendimento = as.character(MUNIC_MOV),
                 hospital = as.character(CNES), unidade_idade = as.integer(COD_IDADE),
                 idade = as.integer(IDADE), tipo_aih = as.integer(IDENT),
                 cid = as.character(DIAG_PRINC),
                 sexo = case_when(trimws(SEXO) == "1" ~ "homens", trimws(SEXO) %in% c("2", "3") ~ "mulheres",
                                  TRUE ~ "ignorado")) |>
-      filter(grepl("^25[0-9]{4}$", residencia), tipo_aih == 1L,
-             (unidade_idade == 4L & idade >= 60L) | unidade_idade == 5L) |>
+      filter(tipo_aih == 1L, (unidade_idade == 4L & idade >= 60L) | unidade_idade == 5L) |>
       mutate(faixa = case_when(unidade_idade == 5L | idade >= 80L ~ "80+",
-                               idade >= 70L ~ "70–79", TRUE ~ "60–69")) |>
-      count(residencia, atendimento, hospital, sexo, faixa,
-            icsap = cid_icsap(cid), femur = grepl("^S72", toupper(trimws(cid))), name = "n")
+                               idade >= 70L ~ "70–79", TRUE ~ "60–69"),
+             icsap = cid_icsap(cid))
+    list(pb = base |> filter(grepl("^25[0-9]{4}$", residencia)) |>
+           count(residencia, atendimento, hospital, sexo, faixa,
+                 icsap, femur = grepl("^S72", toupper(trimws(cid))), name = "n"),
+         # todas as UFs de residência: ICSAP comparável por UF (mesma lista, mesma idade, mesmo tipo de AIH)
+         uf = base |> mutate(uf = substr(residencia, 1, 2)) |> count(uf, faixa, icsap, name = "n"))
   }
   processar_seguro <- function(i) {
-    tryCatch(list(dados = processar(i), erro = NA_character_),
-             error = function(e) list(dados = NULL, erro = conditionMessage(e)))
+    tryCatch({ r <- processar(i); list(dados = r$pb, uf = r$uf, erro = NA_character_) },
+             error = function(e) list(dados = NULL, uf = NULL, erro = conditionMessage(e)))
   }
   indices <- seq_len(nrow(tarefas))
   partes <- if (.Platform$OS.type == "unix" && abrangencia == "Brasil") {
@@ -148,6 +151,9 @@ executar <- function() {
     saida(controle_faixa |> transmute(ano = .env$ano, variante, faixa, tabnet = controle_tabnet,
                                       microdados = rd_municipios, diferenca, diferenca_pct, sexo_ignorado = sem_sexo),
           paste0("sih_rd_conferencia_", ano, ".csv"))
+    saida(bind_rows(lapply(partes, "[[", "uf")) |> filter(grepl("^[1-5][0-9]$", uf)) |> group_by(uf, faixa) |>
+            summarise(internacoes = sum(n), icsap = sum(n[icsap]), .groups = "drop"),
+          paste0("sih_rd_uf_", ano, ".csv"))
   }
 }
 if (sys.nframe() == 0L) executar()

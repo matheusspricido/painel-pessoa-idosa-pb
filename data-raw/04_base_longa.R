@@ -110,6 +110,12 @@ mun$periodo <- unname(per_padrao[mun$indicador])
 stopifnot(per_padrao[["aval_multidimensional"]] == "out/2025–set/2026")
 mun <- bind_rows(mun, tibble(indicador = "aval_multidimensional", cod7 = aval$cod7, recorte_tipo = "total", recorte_valor = "total",
                              numerador = av$numerador_janela_anterior, denominador = av$denominador, periodo = "out/2024–set/2025"))
+# Períodos anuais (12_anual_municipios.R): total, ano a ano, para escolher o período no painel
+if (file.exists("data-raw/intermediario/anual.csv")) {
+  an <- read.csv("data-raw/intermediario/anual.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8") |>
+    filter(indicador %in% names(fichas))
+  mun <- bind_rows(mun, as_tibble(an))
+}
 stopifnot(all(sort(unique(mun$indicador)) == sort(names(fichas))))
 stopifnot(!anyNA(mun$numerador), !anyNA(mun$denominador), all(mun$denominador >= 0), all(mun$numerador >= 0))
 # Denominador zero (ex.: município sem população rural): valor "não se aplica", nunca zero (regra 6)
@@ -166,6 +172,23 @@ base <- bind_rows(
 mult <- sapply(fichas, function(f) if (is.null(f$multiplicador)) 100 else f$multiplicador)
 pct  <- sapply(fichas, function(f) is.null(f$unidade) || f$unidade == "%")
 base <- base |> mutate(valor = ifelse(denominador > 0, numerador / denominador * mult[indicador], NA))
+
+# ---- Referência alcançável (Achievable Benchmarks of Care, Kiefe et al. 1998; Weissman et al. 1999) ----------
+# Só nos indicadores de proporção com direção clara (ficha: referencia$abc = "maior" ou "menor"). Período padrão,
+# total, municípios. Fração ajustada (x+1)/(d+2) para não premiar município pequeno; ordena; acumula até ≥ 10% do
+# denominador da PB; benchmark = soma dos numeradores ÷ soma dos denominadores desse grupo.
+for (i in names(fichas)) {
+  dir <- fichas[[i]]$referencia$abc; if (is.null(dir)) next
+  x <- base |> filter(indicador == i, nivel == "municipio", recorte_tipo == "total", periodo == per_padrao[[i]], denominador > 0)
+  x$apf <- (x$numerador + 1) / (x$denominador + 2)
+  x <- x[order(if (dir == "maior") -x$apf else x$apf), ]
+  k <- which(cumsum(x$denominador) >= 0.1 * sum(x$denominador))[1]
+  g <- x[seq_len(k), ]
+  fichas[[i]]$referencia$abc_valor <- round(sum(g$numerador) / sum(g$denominador) * mult[[i]], 2)
+  fichas[[i]]$referencia$abc_n <- nrow(g)
+  fichas[[i]]$referencia$abc_periodo <- per_padrao[[i]]
+  cat("ABC", i, dir, ":", fichas[[i]]$referencia$abc_valor, "(", nrow(g), "municípios )\n")
+}
 
 # Selos: instável (indicadores de serviço com menos de 20 eventos no município); soma de pessoas únicas
 base <- base |> mutate(
