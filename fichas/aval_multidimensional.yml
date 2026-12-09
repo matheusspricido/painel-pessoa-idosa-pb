@@ -55,3 +55,9 @@ cuidados:
   - Desde fev/2025 (PEC 5.3.24) o preenchimento do IVCF-20 gera o procedimento automaticamente; antes disso o registro era manual.
   - Não traz o escore nem o estrato (robusto, em risco, frágil).
   - A série municipal mensal (out/2025 a set/2026) vem da extração pública do SIAPS de 08/12/2026 e reúne os dois sexos.
+referencia:
+  nivel: "diretriz"
+  texto: "Diretriz do Ministério da Saúde: aplicar o IVCF-20 no mínimo uma vez por ano a todas as pessoas idosas acompanhadas pela Saúde da Família (a cada 6 meses se o escore for maior que 6). Não há meta numérica de cobertura; a linha \"alcançável na PB\" mostra o maior registro que os municípios da Paraíba já atingem."
+  fonte: "Ministério da Saúde/SAPS, Nota Informativa nº 2/2025-COPID/DGCI/SAPS/MS"
+  url: "https://www.gov.br/saude/pt-br/composicao/saps/notas-tecnicas-e-informativas/nota-informativa-no-2-2025-copid-dgci-saps-ms"
+  abc: "maior"

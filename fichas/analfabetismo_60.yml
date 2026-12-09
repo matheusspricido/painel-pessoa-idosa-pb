@@ -22,3 +22,6 @@ agregacao: "Soma dos numeradores ÷ soma dos denominadores."
 comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - Afeta a forma de comunicação do cuidado (orientações escritas, receitas, caderneta).
+referencia:
+  nivel: "sem_meta"
+  texto: "Sem meta oficial para 60+ (as metas de alfabetização do Plano Nacional de Educação são para 15 anos ou mais e não foram aplicadas aqui)."

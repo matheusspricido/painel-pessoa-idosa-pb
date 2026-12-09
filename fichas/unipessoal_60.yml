@@ -24,3 +24,6 @@ agregacao: "Soma dos numeradores ÷ soma dos denominadores."
 comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - Unidade é o domicílio, não a pessoa. Não inclui idosos que moram sós em domicílios coletivos (ILPI).
+referencia:
+  nivel: "contexto"
+  texto: "Indicador de contexto: não existe meta. Sinaliza risco de isolamento e necessidade de rede de apoio."

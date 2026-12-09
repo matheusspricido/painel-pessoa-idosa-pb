@@ -23,3 +23,6 @@ comparacao_texto: "Contagem completa; serve de referência para avaliar equidade
 cuidados:
   - A tabela por município mostra também branca, amarela e indígena.
   - Os sistemas da APS (SIAPS, C6) ainda não estão abertos por cor ou raça neste painel; o cruzamento só entra quando houver numerador e denominador.
+referencia:
+  nivel: "contexto"
+  texto: "Indicador de contexto: não existe meta. Serve para olhar equidade nos demais indicadores."

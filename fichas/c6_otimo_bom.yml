@@ -32,3 +32,9 @@ comparacao_texto: >
 cuidados:
   - "O C6 mede acompanhamento básico (consulta, peso e altura, visitas do ACS, vacina de influenza), não funcionalidade; o IVCF-20 não entra no cálculo."
   - "A unidade é a equipe; municípios com 1 ou 2 equipes só podem ter 0%, 50% ou 100% (por isso não recebem o selo de instável: o conceito de cada equipe é um resultado oficial, não uma estimativa)."
+referencia:
+  nivel: "classificacao"
+  texto: "Classificação oficial de cada equipe no C6 (Cuidado da Pessoa Idosa): ótimo acima de 75 pontos, bom de 50 a 75, suficiente de 25 a 50, regular até 25; quatro boas práticas de 25 pontos (consulta, peso e altura, duas visitas do ACS, vacina contra influenza). Não há meta para o percentual de equipes ótimo ou bom; a linha \"alcançável na PB\" mostra o maior percentual que os municípios da Paraíba já atingem."
+  fonte: "Ministério da Saúde/SAPS, Nota Metodológica C6 – Cuidado da Pessoa Idosa (19/06/2026)"
+  url: "https://www.gov.br/saude/pt-br/composicao/saps/publicacoes/fichas-tecnicas/equipe-de-atencao-primaria-e-saude-da-familia/nota-metodologica-c6-cuidado-da-pessoa-idosa"
+  abc: "maior"

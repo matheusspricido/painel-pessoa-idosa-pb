@@ -24,3 +24,6 @@ comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem r�
 cuidados:
   - "Definição da RIPSA (60 anos ou mais). O IBGE também divulga a versão com 65 anos ou mais; a aba 1A da PLANILHA MÃE v10 usa 65+. Os dois números não são comparáveis entre si."
   - Não é uma proporção (pode passar de 100).
+referencia:
+  nivel: "contexto"
+  texto: "Indicador de contexto demográfico: não existe meta."

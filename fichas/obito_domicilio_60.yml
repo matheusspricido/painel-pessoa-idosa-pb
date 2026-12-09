@@ -25,3 +25,6 @@ recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
 comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
 cuidados: "Sem classificação de bom ou ruim. Ler junto com causas mal definidas e com a oferta de atenção domiciliar."
+referencia:
+  nivel: "sem_meta"
+  texto: "Sem meta oficial. Leitura ambígua: óbito em casa pode ser cuidado paliativo bem feito ou falta de acesso ao hospital; por isso o painel não usa referência alcançável."

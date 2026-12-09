@@ -24,3 +24,8 @@ recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores."
 comparacao_texto: "Posição por região de saúde. No município o valor é 0% ou 100%; a leitura útil é por região e macro."
 cuidados: "Ter equipe no município não garante que todo idoso acamado seja atendido; equipes de consórcio podem atender municípios vizinhos sem aparecer neles."
+referencia:
+  nivel: "norma"
+  texto: "Sem meta de cobertura. A norma de habilitação (Portaria GM/MS nº 3.005/2024) usa a população total: município ou agrupamento com 20 mil habitantes ou mais e cobertura da Atenção Primária de pelo menos 60%; abaixo disso, consórcio regional."
+  fonte: "Portaria GM/MS nº 3.005/2024"
+  url: "https://saude.campinas.sp.gov.br/saude/lista_legislacoes/legis_2024/U_PT-MS-GM-3005_020124.pdf"

@@ -24,3 +24,6 @@ comparacao_texto: >
   em relação à proporção da Paraíba, sem rótulo de bom ou ruim.
 cuidados:
   - Valor fixo de 2022; a série anual depende das estimativas populacionais por idade (pendente).
+referencia:
+  nivel: "contexto"
+  texto: "Indicador de contexto demográfico: não existe meta, e um valor maior ou menor não é melhor nem pior."

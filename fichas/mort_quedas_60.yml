@@ -27,3 +27,8 @@ recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
 comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
 cuidados: "Evento raro: a maioria dos municípios tem menos de 20 óbitos em 3 anos (selo instável); leia pela região de saúde. Quedas também aparecem como causa associada, não contada aqui."
+referencia:
+  nivel: "meta_tendencia"
+  texto: "Meta nacional do Plano de DANT 2021–2030: deter o crescimento da mortalidade de pessoas idosas por quedas até 2030 (mesma definição: W00–W19, 60+). É uma meta de tendência para o país, sem valor por município; o valor de referência nacional usa outra padronização por idade e por isso não é desenhado aqui. Leia a evolução da Paraíba no gráfico \"Evolução no tempo\"."
+  fonte: "Ministério da Saúde/SVSA, Caderno de Indicadores do Plano de DANT 2021–2030 (2024), ficha 20"
+  url: "https://www.detran.pr.gov.br/sites/default/arquivos_restritos/files/documento/2025-10/caderno-de-indicadores-do-plano-de-dant-2021-2030.pdf"

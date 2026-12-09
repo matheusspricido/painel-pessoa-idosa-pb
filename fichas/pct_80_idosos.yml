@@ -24,3 +24,6 @@ agregacao: "Soma dos numeradores ÷ soma dos denominadores."
 comparacao_texto: "Contagem completa; posição em relação à Paraíba, sem rótulo de bom ou ruim."
 cuidados:
   - Em municípios pequenos o número de pessoas com 80 anos ou mais é baixo; diferenças pequenas mudam muito a proporção.
+referencia:
+  nivel: "contexto"
+  texto: "Indicador de contexto demográfico: não existe meta."

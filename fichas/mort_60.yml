@@ -27,3 +27,8 @@ recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
 comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
 cuidados: "Taxa ajustada por padronização indireta (padrão: taxas da Paraíba 2022–2024). Na Paraíba toda, ajustada = bruta. 8 óbitos com município ignorado e 3 com sexo ignorado ficam fora do cálculo municipal."
+referencia:
+  nivel: "sem_meta"
+  texto: "Sem meta oficial para 60+. A meta do ODS 3.4 e do Plano de DANT 2021–2030 (reduzir em 1/3 a mortalidade prematura por doenças crônicas) vale para 30 a 69 anos e não se aplica a este indicador."
+  fonte: "Ministério da Saúde/SVSA, Caderno de Indicadores do Plano de DANT 2021–2030 (2024)"
+  url: "https://www.detran.pr.gov.br/sites/default/arquivos_restritos/files/documento/2025-10/caderno-de-indicadores-do-plano-de-dant-2021-2030.pdf"

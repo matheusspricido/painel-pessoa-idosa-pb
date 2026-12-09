@@ -25,3 +25,9 @@ recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
 comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
 cuidados: "Indicador de qualidade da informação, não de saúde da população."
+referencia:
+  nivel: "historica"
+  texto: "Sem meta oficial vigente: o PQA-VS atual (Portaria GM/MS nº 6.878/2025) não tem indicador de causa definida. A pactuação nacional 2017–2021 usava 95% de óbitos com causa definida (até 5% mal definidas), para todas as idades. A linha \"alcançável na PB\" mostra a menor proporção que os municípios da Paraíba já atingem."
+  fonte: "Portaria GM/MS nº 6.878/2025 (PQA-VS), que não traz mais o indicador; a referência de 95% vem do SISPACTO 2017–2021, indicador 3 (Resolução CIT nº 8/2016)"
+  url: "https://cvs.saude.sp.gov.br/zip/U_PT-MS-GM-6878_170425.pdf"
+  abc: "menor"

@@ -27,3 +27,6 @@ recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
 agregacao: "Soma dos numeradores ÷ soma dos denominadores (para taxas ajustadas, dá a taxa ajustada do território)."
 comparacao_texto: "Funil contra a Paraíba, com limites alargados quando os municípios variam mais do que o acaso explica. Sem rótulo de bom ou ruim."
 cuidados: "Só SUS: onde há mais plano de saúde, a taxa SUS é menor sem que haja menos internação. Ano de processamento, não de internação."
+referencia:
+  nivel: "sem_meta"
+  texto: "Sem meta oficial. Leitura ambígua: taxa baixa pode significar falta de acesso; por isso o painel não usa referência alcançável."
