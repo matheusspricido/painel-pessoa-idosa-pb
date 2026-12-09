@@ -105,7 +105,8 @@ if (all(file.exists(arq_icsap))) {
   cf$dif_pct <- round(100 * (cf$rd - cf$tn) / cf$tn, 3); print(as.data.frame(cf |> arrange(-abs(dif_pct)) |> head(5)))
   write.csv(cf, "app/dados/conferencia_sih_uf.csv", row.names = FALSE, fileEncoding = "UTF-8")
   if (all(abs(cf$rd - cf$tn) <= pmax(1, 0.001 * cf$tn))) {
-    R <- bind_rows(R, direta("icsap_60", ic |> transmute(uf, faixa, n = icsap), JAN_SIH, 1000))
+    R <- bind_rows(R, direta("icsap_60", ic |> transmute(uf, faixa, n = icsap), JAN_SIH, 1000),
+                   proporcao("icsap_prop_60", ic |> transmute(uf, n = icsap), ic |> transmute(uf, n = internacoes)))
   } else cat("ICSAP por UF fora da regra de aceite em alguma UF: Brasil e UFs não publicados para o ICSAP.\n")
 } else cat("ICSAP por UF: aguardando a próxima extração dos microdados.\n")
 # violência interpessoal = todas − lesão autoprovocada "Sim", 60+, por 10 mil pessoas-ano (sem ajuste, como no painel)
@@ -131,7 +132,7 @@ stopifnot(all(R$valor[R$nivel == "uf"] >= 0), n_distinct(R$local[R$nivel == "uf"
 # posição da PB entre as 27 UFs (1º = maior valor)
 R <- R |> group_by(indicador) |> mutate(posicao = ifelse(nivel == "uf", rank(-ifelse(nivel == "uf", valor, NA), ties.method = "min", na.last = "keep"), NA)) |> ungroup()
 periodo <- c(mort_60 = "2022–2024", mort_quedas_60 = "2022–2024", mal_definidas_60 = "2022–2024", obito_domicilio_60 = "2022–2024",
-             intern_60 = "2023–2025", fratura_femur_60 = "2023–2025", letalidade_femur_60 = "2023–2025", icsap_60 = "2023–2025",
+             intern_60 = "2023–2025", fratura_femur_60 = "2023–2025", letalidade_femur_60 = "2023–2025", icsap_60 = "2023–2025", icsap_prop_60 = "2023–2025",
              viol_notif_60 = "2022–2024")
 R$periodo <- periodo[R$indicador]
 R <- R |> left_join(UFS[, c("nome", "sigla", "regiao")], by = c("local" = "nome"))

@@ -116,6 +116,14 @@ if (file.exists("data-raw/intermediario/anual.csv")) {
     filter(indicador %in% names(fichas))
   mun <- bind_rows(mun, as_tibble(an))
 }
+# Vacina contra influenza (14_vacina_influenza_indicador.R): anos civis, período padrão = último ano completo
+if (file.exists("data-raw/intermediario/vacina.csv") && "vacina_influenza_60" %in% names(fichas)) {
+  vc <- read.csv("data-raw/intermediario/vacina.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
+  pad <- readLines("data-raw/intermediario/vacina_padrao.txt")
+  per_padrao[["vacina_influenza_60"]] <- pad; fichas$vacina_influenza_60$periodos <- list(pad)
+  fichas$vacina_influenza_60$competencia <- paste0(pad, " (ano civil; outros anos no seletor de período)")
+  mun <- bind_rows(mun |> filter(indicador != "vacina_influenza_60"), as_tibble(vc))
+}
 stopifnot(all(sort(unique(mun$indicador)) == sort(names(fichas))))
 stopifnot(!anyNA(mun$numerador), !anyNA(mun$denominador), all(mun$denominador >= 0), all(mun$numerador >= 0))
 # Denominador zero (ex.: município sem população rural): valor "não se aplica", nunca zero (regra 6)
@@ -188,6 +196,15 @@ for (i in names(fichas)) {
   fichas[[i]]$referencia$abc_n <- nrow(g)
   fichas[[i]]$referencia$abc_periodo <- per_padrao[[i]]
   cat("ABC", i, dir, ":", fichas[[i]]$referencia$abc_valor, "(", nrow(g), "municípios )\n")
+}
+
+# ---- Meta oficial (só onde existe: ficha referencia$meta_valor) — quantos municípios atingem no período padrão ----
+for (i in names(fichas)) {
+  mv <- fichas[[i]]$referencia$meta_valor; if (is.null(mv)) next
+  x <- base |> filter(indicador == i, nivel == "municipio", recorte_tipo == "total", periodo == per_padrao[[i]], denominador > 0)
+  fichas[[i]]$referencia$meta_n <- sum(x$valor >= mv); fichas[[i]]$referencia$meta_total <- nrow(x)
+  fichas[[i]]$referencia$meta_periodo <- per_padrao[[i]]
+  cat("Meta", i, ":", sum(x$valor >= mv), "de", nrow(x), "municípios atingem", mv, "\n")
 }
 
 # Selos: instável (indicadores de serviço com menos de 20 eventos no município); soma de pessoas únicas

@@ -67,7 +67,32 @@ icsap_linhas <- function() {
            icsap = sapply(ano, function(a) sum(read.csv(paste0(REF, "sih_rd_", a, ".csv"), colClasses = c(cod6 = "character"))$icsap)))
   write.csv(t, "app/dados/conferencia_sih.csv", row.names = FALSE, fileEncoding = "UTF-8"); print(as.data.frame(t))
   # soma os três anos antes do ajuste (uma linha por município × sexo × faixa)
-  ajustada("icsap_60", rd |> group_by(cod6, sexo, faixa) |> summarise(o = sum(icsap), .groups = "drop"), py(JAN_SIH))
+  bind_rows(
+    ajustada("icsap_60", rd |> group_by(cod6, sexo, faixa) |> summarise(o = sum(icsap), .groups = "drop"), py(JAN_SIH)),
+    # proporção das internações 60+ que são por ICSAP (desconta o acesso ao hospital; base para a referência alcançável)
+    proporcao("icsap_prop_60", rd |> transmute(cod6, sexo, o = icsap), rd |> transmute(cod6, sexo, o = internacoes)))
+}
+
+# ---- Fluxo de internação por município (microdados do SIH, residência × município do hospital) ----
+arq_fl <- paste0(REF, "sih_rd_fluxo_", JAN_SIH, ".csv")
+fluxo_linhas <- function() {
+  if (!all(file.exists(arq_fl))) { cat("Fluxo municipal: aguardando a extração dos microdados.\n"); return(NULL) }
+  f <- bind_rows(lapply(arq_fl, read.csv, colClasses = c(cod6 = "character", destino = "character"))) |>
+    filter(cod6 %in% mestra$cod6) |> group_by(cod6, destino) |> summarise(n = sum(internacoes), .groups = "drop")
+  reg <- setNames(mestra$regiao_saude, mestra$cod6)
+  f <- f |> mutate(mesmo_mun = destino == cod6, mesma_reg = !is.na(reg[destino]) & reg[destino] == reg[cod6])
+  # conferência: total do fluxo = total da base agregada usada no ICSAP (mesmos registros)
+  tot_rd <- sum(bind_rows(lapply(arq_rd, read.csv, colClasses = c(cod6 = "character"))) |> filter(cod6 %in% mestra$cod6) |> pull(internacoes))
+  cat("Fluxo: total", sum(f$n), "| base agregada", tot_rd, "\n"); stopifnot(abs(sum(f$n) - tot_rd) <= 0.001 * tot_rd)
+  # destinos para o quadro "para onde vão" (município, outro estado agrupado)
+  nomes <- setNames(mestra$municipio, mestra$cod6)
+  dd <- f |> mutate(dest = ifelse(destino %in% mestra$cod6, nomes[destino], "Outro estado")) |>
+    group_by(cod6, dest) |> summarise(n = sum(n), .groups = "drop") |>
+    left_join(mestra[, c("cod6", "cod7")], by = "cod6")
+  write.csv(dd |> transmute(cod7, destino = dest, n), "app/dados/fluxo_municipio.csv", row.names = FALSE, fileEncoding = "UTF-8")
+  t <- f |> group_by(cod6) |> summarise(d = sum(n), m = sum(n[mesmo_mun]), r = sum(n[mesma_reg]))
+  bind_rows(t |> transmute(indicador = "interna_no_municipio_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = m, denominador = d),
+            t |> transmute(indicador = "interna_na_regiao_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = r, denominador = d))
 }
 
 P <- bind_rows(
@@ -79,6 +104,7 @@ P <- bind_rows(
   ajustada("fratura_femur_60", ev_sih("femur"), py(JAN_SIH)),
   # óbito hospitalar por fratura de fêmur: óbitos ÷ internações (mesma AIH), sem ajuste
   icsap_linhas(),
+  fluxo_linhas(),
   proporcao("letalidade_femur_60", lc("femur_obitos") |> filter(cod6 %in% mestra$cod6) |> transmute(cod6, sexo, faixa, o = obitos),
             ev_sih("femur"))
 ) |> left_join(mestra[, c("cod6", "cod7")], by = "cod6") |> select(-cod6) |> relocate(cod7, .after = indicador)

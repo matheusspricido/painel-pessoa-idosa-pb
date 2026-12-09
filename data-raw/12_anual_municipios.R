@@ -84,8 +84,9 @@ A <- bind_rows(
   proporcao("letalidade_femur_60", hv("femur_obitos"), hv("femur")))
 # ICSAP: microdados (2023–2025)
 for (a in 2023:2025) { f <- paste0(REF, "sih_rd_", a, ".csv")
-  if (file.exists(f)) A <- bind_rows(A, ajustada("icsap_60", read.csv(f, colClasses = c(cod6 = "character")) |>
-    filter(cod6 %in% mestra$cod6) |> group_by(cod6, faixa) |> summarise(o = sum(icsap), .groups = "drop") |> mutate(ano = a))) }
+  if (file.exists(f)) { r <- read.csv(f, colClasses = c(cod6 = "character")) |> filter(cod6 %in% mestra$cod6)
+    A <- bind_rows(A, ajustada("icsap_60", r |> group_by(cod6, faixa) |> summarise(o = sum(icsap), .groups = "drop") |> mutate(ano = a)),
+                   proporcao("icsap_prop_60", r |> transmute(cod6, ano = a, o = icsap), r |> transmute(cod6, ano = a, o = internacoes))) } }
 # violência interpessoal = todas − autoprovocada, por 10 mil pessoas-ano (sem ajuste, como no painel)
 vi <- x$viol |> group_by(cod6, ano) |> summarise(n = sum(n[parte == "todas"]) - sum(n[parte == "Sim"]), .groups = "drop")
 py <- pop |> group_by(cod6, ano) |> summarise(denominador = sum(pop), .groups = "drop")
@@ -95,7 +96,8 @@ A <- bind_rows(A, py |> left_join(vi, by = c("cod6", "ano")) |> transmute(indica
 P <- bind_rows(read.csv("data-raw/intermediario/painel2.csv", colClasses = c(cod7 = "character")),
                read.csv("data-raw/intermediario/painel3.csv", colClasses = c(cod7 = "character"))) |> filter(recorte_tipo == "total")
 jan <- list(mort_60 = 2022:2024, mort_quedas_60 = 2022:2024, mal_definidas_60 = 2022:2024, obito_domicilio_60 = 2022:2024,
-            intern_60 = 2023:2025, fratura_femur_60 = 2023:2025, letalidade_femur_60 = 2023:2025, icsap_60 = 2023:2025, viol_notif_60 = 2022:2024)
+            intern_60 = 2023:2025, fratura_femur_60 = 2023:2025, letalidade_femur_60 = 2023:2025, icsap_60 = 2023:2025, icsap_prop_60 = 2023:2025,
+            viol_notif_60 = 2022:2024)
 ck <- bind_rows(lapply(names(jan), function(id) data.frame(indicador = id,
   anual = sum(A$numerador[A$indicador == id & A$ano %in% jan[[id]]]), janela = sum(P$numerador[P$indicador == id]))))
 ck$dif <- ck$anual - ck$janela; print(ck)

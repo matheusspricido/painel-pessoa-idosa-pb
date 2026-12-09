@@ -154,6 +154,10 @@ executar <- function() {
     saida(bind_rows(lapply(partes, "[[", "uf")) |> filter(grepl("^[1-5][0-9]$", uf)) |> group_by(uf, faixa) |>
             summarise(internacoes = sum(n), icsap = sum(n[icsap]), .groups = "drop"),
           paste0("sih_rd_uf_", ano, ".csv"))
+    # Fluxo: município de residência × município do hospital (MUNIC_MOV), internações 60+ (total, ICSAP, fêmur)
+    saida(validos |> group_by(cod6 = residencia, destino = atendimento) |>
+            summarise(internacoes = sum(n), icsap = sum(n[icsap]), femur = sum(n[femur]), .groups = "drop"),
+          paste0("sih_rd_fluxo_", ano, ".csv"))
   }
 }
 if (sys.nframe() == 0L) executar()
