@@ -1,3 +1,4 @@
+const ULTIMO = {};   // última mensagem de cada gráfico desenhado por mensagem do servidor
 // Caixinha de informação: desenhada fora do gráfico (não é cortada pelo cartão) e sempre do lado com mais espaço
 const TT = {
   appendToBody: true,
@@ -115,7 +116,10 @@ const PARAM_INICIAIS = (function () {
         linha(m.lim998sup, '99,8%', '#0E5A7A', 'solid'), linha(m.lim998inf, '99,8% inf', '#B5562A', 'solid'),
         { type: 'line', data: [], markLine: { silent: true, symbol: 'none', lineStyle: { color: '#1F2A30', width: 1.5, type: 'solid' },
           label: { formatter: 'Paraíba: ' + fmt(m.p0, m.unidade), position: 'insideStartTop' }, data: [{ yAxis: m.p0 }] } }
-      ].concat(pontos),
+      ].concat(m.abc == null ? [] : [{ type: 'line', data: [], markLine: { silent: true, symbol: 'none',
+          lineStyle: { color: '#2E7D5B', width: 1.5, type: [6, 4] },
+          label: { formatter: 'Alcançável na PB: ' + fmt(m.abc, m.unidade), position: 'insideEndBottom', color: '#2E7D5B', backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3] }, data: [{ yAxis: m.abc }] } }])
+      .concat(pontos),
       graphic: [{ type: 'text', right: 10, top: 0, style: { text: m.nota, fontSize: 10, fill: '#888' } }]
     }, true);
   });
@@ -171,12 +175,12 @@ function desenhaEvolucao(m, tentativa) {
     legend: { bottom: 0, textStyle: { fontSize: 11 } },
     grid: { left: 60, right: 20, top: 24, bottom: 60 },
     xAxis: { type: 'category', data: m.x, axisLabel: { fontSize: 10, interval: (m.tipo === 'linha' && m.x.length > 20) ? 2 : 0 } },
-    yAxis: { type: 'value', name: m.ynome, max: m.tipo === 'linha' ? null : 100, axisLabel: { formatter: v => v.toLocaleString('pt-BR') } },
+    yAxis: { type: 'value', name: m.ynome, nameTextStyle: { align: 'left' }, min: 0, max: m.tipo === 'linha' ? null : 100, axisLabel: { formatter: v => v.toLocaleString('pt-BR') } },
     series: series
   }, true);
   setTimeout(() => g.resize(), 50);
 }
-Shiny.addCustomMessageHandler('evolucao', function (m) { desenhaEvolucao(m, 0); });
+Shiny.addCustomMessageHandler('evolucao', function (m) { ULTIMO[m.id] = { f: desenhaEvolucao, m: m }; desenhaEvolucao(m, 0); });
 
 // Projeção do IBGE: % de idosos e índice de envelhecimento, Paraíba × Nordeste × Brasil
 let PROJ = null;
@@ -225,3 +229,81 @@ Shiny.addCustomMessageHandler('projecao', function (m) { PROJ = m; desenhaProjec
 $(document).on('shown.bs.tab', () => setTimeout(() => desenhaProjecao(0), 80));
 window.addEventListener('resize', () => ['proj_pct', 'proj_ie'].forEach(id => {
   const el = document.getElementById(id); const g = el && echarts.getInstanceByDom(el); if (g) g.resize(); }));
+
+// Comparar territórios: barras horizontais, intervalo de 95% e linha da Paraíba
+function desenhaComparar(m, tentativa) {
+  const el = document.getElementById(m.id);
+  if (!el || el.clientWidth === 0) { if ((tentativa || 0) < 25) setTimeout(() => desenhaComparar(m, (tentativa || 0) + 1), 200); return; }
+  const g = echarts.getInstanceByDom(el) || echarts.init(el);
+  const it = m.itens.slice().reverse();               // primeiro escolhido fica no topo
+  const pct = m.unidade === '%';
+  const f = v => v == null ? '' : v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (pct ? '%' : '');
+  const nomes = it.map(x => x.nome);
+  const estreito = el.clientWidth < 600;
+  const temIC = it.some(x => x.lo != null);
+  const series = [{
+    type: 'bar', name: 'valor', barMaxWidth: 34,
+    data: it.map(x => ({ value: x.valor, itemStyle: { color: x.cor || (x.ref ? '#B9C0C4' : (x.nome === 'Paraíba' ? '#1F2A30' : '#0E5A7A')) }, item: x })),
+    label: { show: !temIC, position: 'right', distance: 6, formatter: p => f(p.value), fontSize: 11, color: '#1F2A30',
+             backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3] },
+    markLine: (m.pb == null && !m.linhas) ? undefined : { silent: true, symbol: 'none',
+      data: (m.pb == null ? [] : [{ xAxis: m.pb, lineStyle: { color: '#F2A541', width: 2, type: 'solid' },
+                                     label: { formatter: 'Paraíba ' + f(m.pb), position: 'end', color: '#8A5A12', fontSize: 11 } }])
+        .concat((m.linhas || []).filter(l => l.valor != null).map((l, k) => ({ xAxis: l.valor,
+          lineStyle: { color: l.cor, width: 1.5, type: 'dashed' },
+          label: { formatter: l.nome + ' ' + f(l.valor), position: 'end', distance: k % 2 ? 18 : 4, color: l.cor, fontSize: 11 } }))) }
+  }];
+  if (temIC) series.push({
+    type: 'custom', name: 'intervalo de 95%', silent: true, z: 5,
+    renderItem: (params, api) => {
+      const x = it[params.dataIndex];
+      const y = api.coord([0, params.dataIndex])[1], fim = api.coord([x.valor, 0])[0], h = 7;
+      const st = { stroke: '#F2A541', lineWidth: 2 };
+      const filhos = [];
+      let xt = fim;
+      if (x.lo != null) {
+        const a = api.coord([x.lo, 0])[0], b = api.coord([x.hi, 0])[0]; xt = Math.max(fim, b);
+        filhos.push({ type: 'line', shape: { x1: a, y1: y, x2: b, y2: y }, style: st },
+                    { type: 'line', shape: { x1: a, y1: y - h, x2: a, y2: y + h }, style: st },
+                    { type: 'line', shape: { x1: b, y1: y - h, x2: b, y2: y + h }, style: st });
+      }
+      filhos.push({ type: 'text', x: xt + 6, y: y, style: { text: f(x.valor), fill: '#1F2A30', fontSize: 11, verticalAlign: 'middle',
+                                                            backgroundColor: 'rgba(255,255,255,0.85)', padding: [1, 3] } });
+      return { type: 'group', children: filhos };
+    },
+    data: it.map((x, k) => [k])
+  });
+  const maxv = Math.max(...it.map(x => x.hi != null ? x.hi : x.valor), m.pb || 0, ...(m.linhas || []).map(l => l.valor || 0));
+  g.setOption({
+    tooltip: { ...TT, trigger: 'item', formatter: p => {
+      const x = p.data && p.data.item; if (!x) return '';
+      return '<b>' + x.nome + '</b><br>' + f(x.valor) +
+        (x.lo != null ? '<br>intervalo de 95%: ' + f(x.lo) + ' a ' + f(x.hi) : '') +
+        (x.n ? '<br>' + x.n + ' casos' : '') + (x.pos ? '<br>posição: ' + x.pos + ' (1º = maior)' : '') +
+        (x.ref ? '<br>referência externa, mesma definição' : ''); } },
+    animation: false,
+    grid: { left: 6, right: estreito ? 46 : 90, top: 16, bottom: 24, containLabel: true },
+    xAxis: { type: 'value', max: () => { const alvo = maxv * 1.15, p = Math.pow(10, Math.floor(Math.log10(alvo || 1))) / 2;
+                                         const v = Math.ceil(alvo / p) * p; return pct ? Math.min(100, v) : v; },
+             splitNumber: estreito ? 3 : 5,
+             axisLabel: { formatter: v => v.toLocaleString('pt-BR') + (pct ? '%' : '') } },
+    yAxis: { type: 'category', data: nomes, axisLabel: { fontSize: m.passo ? 10 : 11, width: estreito ? 90 : 170, overflow: 'break' } },
+    series: series
+  }, true);
+  el.style.height = Math.max(220, 60 + it.length * (m.passo || 48)) + 'px';
+  setTimeout(() => g.resize(), 50);
+}
+Shiny.addCustomMessageHandler('comparar', function (m) { ULTIMO[m.id] = { f: desenhaComparar, m: m }; desenhaComparar(m, 0); });
+// O servidor às vezes recria o cartão de um gráfico (renderUI) depois de mandar os dados: redesenha no elemento novo
+$(function () {
+  let t = null;
+  const confere = () => Object.keys(ULTIMO).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.clientWidth > 0 && !echarts.getInstanceByDom(el)) ULTIMO[id].f(ULTIMO[id].m, 0);
+  });
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(confere, 150); }).observe(document.body, { childList: true, subtree: true });
+  $(document).on('shown.bs.tab', () => setTimeout(confere, 120));
+  setInterval(confere, 1500);        // rede de segurança: cartões recriados sem mutação observável
+});
+$(document).on('shown.bs.tab', () => setTimeout(() => {
+  const el = document.getElementById('cmp_graf'); const g = el && echarts.getInstanceByDom(el); if (g) g.resize(); }, 80));
