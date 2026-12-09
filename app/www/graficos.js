@@ -61,6 +61,14 @@ const PARAM_INICIAIS = (function () {
       w.history.replaceState(null, '', w.location.pathname + (s ? '?' + s : ''));
     } catch (e) {}
   });
+  // Como citar: copia o texto do bloco
+  $(document).on('click', '.cit-copiar', function () {
+    const b = this, el = document.getElementById(b.getAttribute('data-alvo')); if (!el) return;
+    const txt = el.innerText.trim();
+    const feito = () => { const o = b.innerHTML; b.textContent = 'Copiado'; setTimeout(() => { b.innerHTML = o; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(feito, () => window.prompt('Copie o texto:', txt));
+    else window.prompt('Copie o texto:', txt);
+  });
   Shiny.addCustomMessageHandler('copiar_link', function (m) {
     let url = window.location.href;
     try { url = topo().location.href; } catch (e) {}
