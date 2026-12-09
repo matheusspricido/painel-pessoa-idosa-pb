@@ -1,0 +1,59 @@
+name: Atualizar e publicar o painel
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 9 5 * *"   # dia 5 de cada mês, 06:17 em Fortaleza
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::shiny, any::bslib, any::reactable, any::jsonlite, any::yaml, any::dplyr, any::tidyr, any::readxl, any::httr, any::xml2, any::shinylive
+      - name: Tabela-mestra e indicadores (param se alguma conferência falhar)
+        run: |
+          Rscript data-raw/01_tabela_mestra.R
+          Rscript data-raw/02_indicador_aval_multidimensional.R
+          Rscript data-raw/03_censo2022_sidra.R
+          Rscript data-raw/07_sim_sih_tabnet.R
+          Rscript data-raw/08_painel2_indicadores.R
+          Rscript data-raw/09_painel3_rede_protecao.R
+          Rscript data-raw/11_brasil_uf.R
+          Rscript data-raw/12_anual_municipios.R
+          Rscript data-raw/04_base_longa.R
+          Rscript data-raw/06_projecao_ibge.R
+      - name: Gerar site estático
+        run: Rscript data-raw/05_exporta_site.R
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
