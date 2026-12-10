@@ -13,7 +13,7 @@ st <- sipni_status("microdados")
 # Nomes das colunas variam entre o espelho R2 e o CSV do OpenDataSUS (healthbR não renomeia): lê todas as
 # colunas no primeiro mês, escolhe por nome e registra no log o que encontrou.
 pega <- function(nm, cand) { k <- cand[cand %in% nm]; if (length(k)) k[1] else NA_character_ }
-C_VAC <- c("ds_vacina", "descricao_vacina", "no_vacina", "nome_vacina", "sg_vacina", "sigla_vacina")
+C_VAC <- c("ds_vacina", "descricao_vacina", "no_vacina", "nome_vacina", "sg_vacina", "sigla_vacina", "sg_imunobiologico")
 C_PAC <- c("co_paciente", "codigo_paciente", "id_paciente")
 C_MUN <- c("co_municipio_paciente", "codigo_municipio_paciente", "co_ibge_municipio_paciente")
 C_IDA <- c("nu_idade_paciente", "numero_idade_paciente", "idade_paciente")
@@ -42,7 +42,8 @@ for (ano in ANOS) {
     d$dt_deletado_rnds <- if (!is.na(cd)) as.character(d[[cd]]) else NA_character_
     d$st_documento <- if (!is.na(cdoc)) as.character(d[[cdoc]]) else NA_character_
     # vacina contra influenza (gripe); exclui Haemophilus influenzae b (Hib), que também contém "influenza"
-    flu <- d[grepl("influenza|gripe|\\bflu\\b", d$ds_vacina, ignore.case = TRUE) & !grepl("haemophilus|influenzae|hib", d$ds_vacina, ignore.case = TRUE), ]
+    # no espelho R2 só vem a sigla (sg_imunobiologico): influenza = siglas iniciadas por "INF"/"FLU" ou com "INFLU"
+    flu <- d[grepl("^(INF|FLU)|influenza|gripe", d$ds_vacina, ignore.case = TRUE) & !grepl("haemophilus|influenzae|hib", d$ds_vacina, ignore.case = TRUE), ]
     diag[[length(diag) + 1]] <- data.frame(mes = m, registros_pb = nrow(d), registros_influenza = nrow(flu),
       apagados = sum(!is.na(flu$dt_deletado_rnds) & nzchar(as.character(flu$dt_deletado_rnds))),
       vacinas = paste(names(table(flu$ds_vacina)), collapse = " | "),

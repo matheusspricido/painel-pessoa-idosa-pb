@@ -45,7 +45,7 @@ executar <- function() {
     caminho <- paste0("ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/", nome)
     for (protocolo in c("ftp", "https")) {
       status <- system2("curl", c("--fail", "--silent", "--show-error", "--location",
-                                  "--retry", "1", "--connect-timeout", "12", "--max-time", "60",
+                                  "--retry", "4", "--retry-delay", "10", "--retry-all-errors", "--connect-timeout", "20", "--max-time", "300",
                                   "--output", shQuote(arquivo), shQuote(paste0(protocolo, "://", caminho))))
       if (status == 0L && isTRUE(file.size(arquivo) > 32)) {
         rd <- tryCatch(read.dbc::read.dbc(arquivo, as.is = TRUE),

@@ -48,6 +48,6 @@ jobs:
             echo "Sem mudança."
           else
             git commit -m "Atualiza vacina contra influenza 60+ (SI-PNI/RNDS)"
-            git push
+            git pull --rebase origin main && git push
           fi
           gh workflow run publicar.yml --ref main

@@ -78,7 +78,7 @@ jobs:
             echo "Microdados sem mudança."
           else
             git commit -m "Atualiza microdados do SIH (ICSAP) conferidos com o TabNet"
-            git push
+            git pull --rebase origin main && git push
           fi
       - name: Publicar o painel
         env:
