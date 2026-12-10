@@ -198,6 +198,8 @@ html.a11y-contraste .grafico,html.a11y-contraste canvas{border:2px solid #fff}
 .rodape{font-size:.8rem;color:#55626A;border-top:1px solid #E7E2D6;margin-top:18px;padding:12px 4px}
 .vg-cab{background:var(--pa-azul-fundo);color:#fff;border-radius:14px;padding:26px 30px 22px;margin-bottom:18px;position:relative;overflow:hidden}
 .vg-cab::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:var(--pa-sol);opacity:.9}
+.vg-cab>*{position:relative;z-index:1}
+html.a11y-contraste .vg-cab::after{display:none}
 .vg-cab>*{position:relative;z-index:1;max-width:820px}
 .vg-cab .onde{font-size:.95rem;color:#CFE3EC}
 .vg-cab h3{color:#fff;font-size:clamp(1.9rem,4vw,2.8rem);font-weight:600;line-height:1.05;margin:2px 0 10px;letter-spacing:-.02em}
