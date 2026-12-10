@@ -45,7 +45,7 @@ nivel_ref <- c(contexto = "Indicador de contexto: sem meta", sem_meta = "Sem met
 abc_de <- function(id) catalogo[[id]]$referencia$abc_valor
 meta_de <- function(id) catalogo[[id]]$referencia$meta_valor
 txt_meta <- function(id, v, per = NULL) { m <- meta_de(id); if (is.null(m) || is.na(v)) return(NULL)
-  if (!is.null(per) && grepl("parcial", per)) return(paste0("ano em curso: sem julgamento da meta de ", fmt_v(m, unid(id))))
+  if (!is.null(per) && grepl("parcial|incompleto", per)) return(paste0(if (grepl("incompleto", per)) "dados incompletos" else "ano em curso", ": sem julgamento da meta de ", fmt_v(m, unid(id))))
   if (v >= m) paste0("atingiu a meta de ", fmt_v(m, unid(id))) else paste0("abaixo da meta de ", fmt_v(m, unid(id))) }
 caixa_ref <- function(id) { r <- catalogo[[id]]$referencia; if (is.null(r)) return(NULL); u <- unid(id)
   div(class = "ref-box",
@@ -458,7 +458,12 @@ server <- function(input, output, session) {
     if (!is.null(pend) && pend %in% ps) periodo_pendente(NULL)
     selectInput("periodo", "Período", ps, selected = sel)
   })
-  periodo <- reactive(if (!is.null(input$periodo) && input$periodo %in% periodos_ind()) input$periodo else periodos_ind()[1])
+  periodo <- reactive(if (!is.null(input$periodo) && input$periodo %in% periodos_ind()) input$periodo
+                       else if (!is.null(periodo_pendente()) && periodo_pendente() %in% periodos_ind()) periodo_pendente() else periodos_ind()[1])
+  # no celular a barra lateral começa fechada: os seletores precisam existir mesmo escondidos (link com período e ajuste do funil)
+  outputOptions(output, "seletor_periodo", suspendWhenHidden = FALSE)
+  outputOptions(output, "seletor_recorte", suspendWhenHidden = FALSE)
+  outputOptions(output, "opcao_funil", suspendWhenHidden = FALSE)
   base <- reactive({ b <- base_todos(); b[b$periodo == periodo(), ] })
 
   # Recorte: só os permitidos na ficha (regra 1)
@@ -539,7 +544,7 @@ server <- function(input, output, session) {
       SIH   = paste0("BRASIL. Ministério da Saúde. Sistema de Informações Hospitalares do SUS (SIH/SUS). Brasília, DF: DATASUS. ", tab, ac),
       SINAN = paste0("BRASIL. Ministério da Saúde. Sistema de Informação de Agravos de Notificação (SINAN): violência interpessoal/autoprovocada. Brasília, DF: DATASUS. ", tab, ac),
       CNES  = paste0("BRASIL. Ministério da Saúde. Cadastro Nacional de Estabelecimentos de Saúde (CNES). Brasília, DF: DATASUS. ", tab, ac),
-      PNI   = paste0("BRASIL. Ministério da Saúde. Sistema de Informação do Programa Nacional de Imunizações (SI-PNI/RNDS): microdados de vacinação. Brasília, DF: Ministério da Saúde.", ac),
+      PNI   = paste0("BRASIL. Ministério da Saúde. Sistema de Informação do Programa Nacional de Imunizações (SI-PNI/RNDS): microdados de vacinação. Brasília, DF: Ministério da Saúde. Disponível em: https://dadosabertos.saude.gov.br.", ac),
       SIAPS = paste0("BRASIL. Ministério da Saúde. Secretaria de Atenção Primária à Saúde. Sistema de Informação para a Atenção Primária à Saúde (Siaps): relatórios públicos. Brasília, DF: Ministério da Saúde.", ac),
       MS    = paste0("BRASIL. Ministério da Saúde. Estimativas populacionais por município, idade e sexo, 2000-2025. Brasília, DF: DATASUS. ", tab, ac),
       IBGE  = paste0("IBGE. Censo Demográfico 2022. Rio de Janeiro: IBGE, 2023. Disponível em: https://sidra.ibge.gov.br.", ac))
@@ -575,7 +580,7 @@ server <- function(input, output, session) {
         if (!is.null(f$fonte_denominador) && !f$fonte_denominador %in% c("Mesma fonte.", f$fonte_numerador)) paste0(" Denominador: ", f$fonte_denominador)),
       bloco_cit("Link direto para este indicador", "cit_link", link),
       if (!is.null(f$situacao) && f$situacao != "definitivo")
-        p(class = "text-muted small", "Situação deste indicador: ", f$situacao, ". Informe isso no texto.")
+        p(class = "text-muted small", paste0("Situação deste indicador: ", f$situacao, ". Informe isso no texto."))
     )
   })
 
@@ -605,7 +610,7 @@ server <- function(input, output, session) {
   output$opcao_funil <- renderUI(if (eh_servico())
     checkboxInput("ajuste", "Considerar que os municípios registram de formas diferentes (recomendado)", TRUE))
   phi <- reactive({
-    if (!eh_servico() || !isTRUE(input$ajuste)) return(1)
+    if (!eh_servico() || isFALSE(input$ajuste)) return(1)
     d <- dados(); d <- d[!is.na(d$valor) & d$denominador > 0, ]; calc_phi(d$numerador, d$denominador, p0())
   })
 
@@ -669,7 +674,7 @@ server <- function(input, output, session) {
                         if (recorte()$tipo == "total" && t$nivel == "uf" && periodo() == periodos_ind()[1]) pos_uf(input$ind),
                         if (nrow(lt)) txt_meta(input$ind, lt$valor, periodo())), collapse = " · "))
     rc <- rot_cont(input$ind, periodo())
-    c2 <- if (!is.null(rc)) caixa("Casos no período", fmt_n(lt$numerador), paste0(rc, nota, if (grepl("ajustada por idade", ficha()$nome)) " · taxa ajustada por idade" else ""))
+    c2 <- if (!is.null(rc)) caixa(if (grepl("vacinad", rc)) "Pessoas vacinadas no período" else "Casos no período", fmt_n(lt$numerador), paste0(rc, nota, if (grepl("ajustada por idade", ficha()$nome)) " · taxa ajustada por idade" else ""))
           else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
     c3 <- if (eh_servico() && ficha()$painel >= 2) caixa("Municípios fora do esperado",
             paste(sum(r$classe == "Muito acima da PB"), "acima ·", sum(r$classe == "Muito abaixo da PB"), "abaixo"), "fora do limite de 99,8% do funil")
@@ -754,7 +759,7 @@ server <- function(input, output, session) {
     itens <- lapply(alvos, function(a) { x <- s[s$nivel == a$nivel & s$cod == a$cod, ]; if (!nrow(x) || is.na(x$valor)) return(NULL)
       icv <- ic_terr(id, x$numerador, x$denominador)
       list(nome = a$nome, valor = round(x$valor, 4), lo = if (is.na(icv[1])) NULL else round(icv[1], 4), hi = if (is.na(icv[2])) NULL else round(icv[2], 4),
-           ref = FALSE, n = fmt_n(x$numerador), pos = if (a$nivel == "municipio" && !is.na(pos[a$cod])) paste0(pos[a$cod], "º de ", length(pos)) else NULL) })
+           ref = FALSE, n = fmt_n(x$numerador), pos = if (a$nivel == "municipio" && !is.na(pos[a$cod])) paste0(pos[a$cod], "º maior valor entre ", length(pos)) else NULL) })
     if (recorte()$tipo == "total" && periodo() == periodos_ind()[1]) for (loc in c("Nordeste", "Brasil")) { v <- refbr$valor[refbr$indicador == id & refbr$local == loc]
       if (length(v)) itens[[length(itens) + 1]] <- list(nome = loc, valor = round(v[1], 4), ref = TRUE) }
     itens <- Filter(Negate(is.null), itens)
@@ -795,7 +800,7 @@ server <- function(input, output, session) {
       list(nome = a$nome, dados = s$v, cor = a$cor, largura = a$largura, tracejado = "solid") })
     rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
     if (mm3) { keep <- -(1:2); rot <- rot[keep]; anos <- anos[keep]; series <- lapply(series, function(z) { z$dados <- z$dados[keep]; z }) }
-    pre <- anos[grepl("preliminar|parcial", anos)]
+    pre <- anos[grepl("preliminar|parcial|incompleto", anos)]
     session$sendCustomMessage("evolucao", list(id = "evol_terr", tipo = "linha", x = rot, series = series, decimais = 1,
       preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = u()))
   })
@@ -974,6 +979,7 @@ server <- function(input, output, session) {
   usa_padrao <- function(id) { b <- todos()[[id]]; identical(per_cmp(b), b$periodo[1]) }
   nota_per <- function(id) {        # por que o indicador não está no ano escolhido
     b <- todos()[[id]]; if (identical(input$cmp_periodo, "padrao") || is.null(input$cmp_periodo)) return(NULL)
+    if (!is.null(nota_rec(id))) return(NULL)
     if (!tem_anual(b)) return("sem série anual: período mais recente")
     if (cmp_rec()[1] != "total") return("ano isolado só no total: janela padrão")
     if (is.na(per_cmp(b))) { ps <- unique(b$periodo); a <- substr(ps[eh_ano(ps)], 1, 4)
@@ -1035,7 +1041,7 @@ server <- function(input, output, session) {
     tags$p(class = "subtitulo", paste0(paste(sapply(l, `[[`, "nome"), collapse = " × "),
       " · recorte: ", if (r[1] == "total") "total" else rv_label(r[2]),
       if (identical(input$cmp_periodo, "padrao")) ". Cada indicador no seu período mais recente; detalhes na aba Indicadores."
-      else paste0(". Ano ", input$cmp_periodo, " nos indicadores com série anual (SIM, SIH, SINAN); os demais aparecem no período mais recente, indicado em cada linha.")))
+      else paste0(". Ano ", input$cmp_periodo, " nos indicadores com série anual (SIM, SIH, SINAN e SI-PNI); os demais aparecem no período mais recente, indicado em cada linha.")))
   })
 
   cmp_df <- reactive({
@@ -1073,12 +1079,13 @@ server <- function(input, output, session) {
       if (!nrow(x) || is.na(x$valor)) return(tags$td(class = "cmp-v", span(class = "text-muted", title = "Sem dado para este período ou recorte (motivo na linha do indicador)", "—")))
       tags$td(class = "cmp-v",
         div(class = "cmp-num", style = "white-space:nowrap", fmt_v(x$valor, u)),
-        if (!is.na(x$numerador)) div(class = "cmp-n", if (!is.null(catalogo[[id]]$rotulo_contagem)) paste(fmt_n(x$numerador), "casos")
+        if (!is.na(x$numerador)) div(class = "cmp-n", if (!is.null(catalogo[[id]]$rotulo_contagem) && u != "%") paste(fmt_n(x$numerador), "casos")
                                                      else paste0(fmt_n(x$numerador), " de ", fmt_n(round(x$denominador)))),
-        if (!is.na(x$posicao)) div(class = "cmp-n", paste0(x$posicao, "º de ", x$n_mun)),
+        if (!is.na(x$posicao)) div(class = "cmp-n", paste0(x$posicao, "º maior valor entre ", x$n_mun)),
         if (!is.na(x$funil)) div(class = "cmp-n", span(class = "cmp-dot", style = paste0("background:", cor_cl[[x$funil]])), curto[[x$funil]]),
         if (isTRUE(x$instavel)) div(class = "cmp-n", style = "color:var(--pa-terra)", "instável"),
-        if (!is.null(meta_de(id)) && x$nivel != "ref") div(class = "cmp-n", style = "color:#2E7D5B;font-weight:600", txt_meta(id, x$valor, per_cmp(todos()[[id]]))))
+        if (!is.null(meta_de(id)) && x$nivel != "ref") { tm <- txt_meta(id, x$valor, per_cmp(todos()[[id]]))
+          div(class = "cmp-n", style = paste0("font-weight:600;color:", if (grepl("^atingiu", tm)) "#2E7D5B" else if (grepl("abaixo|não atingiu", tm)) "var(--pa-terra)" else "#55626A"), tm) })
     }
     corpo <- lapply(blocos, function(bl) {
       ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
@@ -1120,7 +1127,7 @@ server <- function(input, output, session) {
       itens = lapply(seq_len(nrow(df)), function(k) list(nome = df$territorio[k], valor = round(df$valor[k], 4),
         lo = if (is.na(df$ic_inf[k])) NULL else round(df$ic_inf[k], 4), hi = if (is.na(df$ic_sup[k])) NULL else round(df$ic_sup[k], 4),
         ref = df$nivel[k] == "ref", n = if (is.na(df$numerador[k]) || catalogo[[id]]$tipo != "servico") NULL else fmt_n(df$numerador[k]),
-        pos = if (is.na(df$posicao[k])) NULL else paste0(df$posicao[k], "º de ", df$n_mun[k])))))
+        pos = if (is.na(df$posicao[k])) NULL else paste0(df$posicao[k], "º maior valor entre ", df$n_mun[k])))))
   })
   output$cmp_evol_ui <- renderUI({
     b <- todos()[[input$cmp_ind]]; if (sum(eh_ano(unique(b$periodo))) < 3 || cmp_rec()[1] != "total") return(NULL)
@@ -1141,7 +1148,7 @@ server <- function(input, output, session) {
       list(nome = t$nome, dados = v, cor = if (t$nivel == "uf") "#1F2A30" else cores[k], largura = if (t$nivel == "uf") 2.5 else 2.5, tracejado = "solid") })
     rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
     if (mm3) { keep <- -(1:2); rot <- rot[keep]; anos <- anos[keep]; series <- lapply(series, function(z) { z$dados <- z$dados[keep]; z }) }
-    pre <- anos[grepl("preliminar|parcial", anos)]
+    pre <- anos[grepl("preliminar|parcial|incompleto", anos)]
     session$sendCustomMessage("evolucao", list(id = "cmp_evol", tipo = "linha", x = rot, series = series, decimais = 1,
       preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = unid(id)))
   })
@@ -1193,7 +1200,7 @@ server <- function(input, output, session) {
       div(class = "sub", paste0("População total ", fmt_n(i$pop_total), ". Entre os idosos, ",
                                 formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
                                 " homens para cada 100 mulheres.")),
-      div(class = "fontes", "Fontes: IBGE, Censo 2022; SIAPS; SIM, SIH-SUS, SINAN e CNES (DATASUS); estimativas populacionais do Ministério da Saúde. Censo, SIM e SIH definitivos; Atenção Primária preliminar."))
+      div(class = "fontes", "Fontes: IBGE, Censo 2022; SIAPS; SI-PNI/RNDS (vacinação); SIM, SIH-SUS, SINAN e CNES (DATASUS); estimativas populacionais do Ministério da Saúde. Censo, SIM e SIH definitivos; Atenção Primária preliminar."))
   })
 
   output$vg_corpo <- renderUI({
@@ -1242,13 +1249,14 @@ server <- function(input, output, session) {
         if (length(comp)) div(class = "c", paste(comp, collapse = " · ")),
         if (!is.null(pares)) div(class = "c", pares),
         if (!is.null(abc_de(id))) div(class = "c", style = "color:#2E7D5B", paste0("Alcançável na PB: ", fmt_v(abc_de(id), u), " (referência, não meta)")),
-        if (!is.null(meta_de(id))) div(class = "c", style = "color:#2E7D5B;font-weight:600", paste0("Meta oficial ", fmt_v(meta_de(id), u), ": ",
-                                      if (!is.na(l$valor) && l$valor >= meta_de(id)) "atingiu" else "não atingiu")),
+        if (!is.null(meta_de(id))) { ok_meta <- !is.na(l$valor) && l$valor >= meta_de(id)
+          div(class = "c", style = paste0("font-weight:600;color:", if (ok_meta) "#2E7D5B" else "var(--pa-terra)"),
+              paste0("Meta oficial ", fmt_v(meta_de(id), u), ": ", if (ok_meta) "atingiu" else "não atingiu")) },
         if (!is.null(sx)) div(class = "r", sx),
         extra,
         if (length(aviso)) div(class = "aviso", paste("⚠", paste(aviso, collapse = "; "))),
         barra_pos(id, l$valor),
-        div(class = "c", paste0(if (f$tipo == "censo") "Censo 2022" else f$competencia, " · ", f$situacao)),
+        div(class = "c", paste0(if (f$tipo == "censo") "Censo 2022" else sub(" \\(ano civil;.*\\)$", " (ano civil)", f$competencia), " · ", fonte_curta(id), " · ", f$situacao)),
         tags$a(href = "#", class = "no-print", onclick = sprintf("Shiny.setInputValue('ir_ind','%s',{priority:'event'});return false;", id),
                "Ver o indicador completo →"))
     }
@@ -1484,7 +1492,7 @@ server <- function(input, output, session) {
   })
 
   output$rodape <- renderUI(div(class = "rodape",
-    paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, " · competência deste indicador: ", ficha()$competencia, ". "),
+    paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, " · período mostrado: ", periodo(), ". "),
     "Paraíba Amiga da Pessoa Idosa · idealização e desenvolvimento: Matheus Spricido · produto técnico em desenvolvimento no PROFSAÚDE · validação técnica SES-PB. ",
     tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank", "Código e dados abertos")))
 }

@@ -221,7 +221,7 @@ base <- base |> mutate(
   instavel = sapply(indicador, function(i) fichas[[i]]$tipo == "servico" && !isFALSE(fichas[[i]]$selo_instavel)) &
              nivel == "municipio" & numerador < 20,
   nota = case_when(indicador == "aval_multidimensional" & nivel != "municipio" ~ "soma dos municípios",
-                   !is.na(valor) & valor > 100 & pct[indicador] ~ "acima de 100%: denominador do Censo 2022 desatualizado",
+                   !is.na(valor) & valor > 100 & pct[indicador] ~ ifelse(indicador == "vacina_influenza_60", "acima de 100%: estimativa populacional do MS abaixo da população real ou vacinação de quem não mora no município", "acima de 100%: denominador do Censo 2022 desatualizado"),
                    is.na(valor) ~ "não se aplica (denominador zero)",
                    TRUE ~ "")
 )

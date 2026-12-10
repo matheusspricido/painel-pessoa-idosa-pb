@@ -11,6 +11,18 @@ mestra <- read.csv(paste0(REF, "municipios_pb.csv"), colClasses = c(cod7 = "char
 pop <- read.csv(paste0(REF, "anual_pop.csv"), colClasses = c(cod6 = "character")) |>
   group_by(cod6, ano) |> summarise(p60 = sum(pop), .groups = "drop")
 ult_pop <- max(pop$ano)
+# Controle de completude: cada mês é comparado com o mesmo mês dos outros anos (registros de todas as vacinas na PB,
+# arquivo de diagnóstico do 13). Queda de mais de 50% contra a mediana dos outros anos marca o ano como incompleto:
+# ele continua no seletor, mas não é o período padrão nem é julgado pela meta.
+dg <- bind_rows(lapply(list.files(REF, "^vacina_influenza_diag_[0-9]{4}\\.csv$", full.names = TRUE), function(f)
+  read.csv(f) |> transmute(ano = as.integer(sub(".*_([0-9]{4})\\.csv$", "\\1", f)), mes, registros_pb)))
+incompleto <- c()
+if (nrow(dg)) for (a in unique(dg$ano)) {
+  x <- dg |> filter(ano == a) |> left_join(dg |> filter(ano != a) |> group_by(mes) |> summarise(ref = median(registros_pb), .groups = "drop"), by = "mes")
+  fal <- x |> filter(!is.na(ref), registros_pb < 0.5 * ref)
+  if (nrow(fal)) cat("Vacina", a, ": meses com poucos registros (menos da metade dos outros anos):", paste(fal$mes, collapse = ", "), "\n")
+  incompleto[as.character(a)] <- nrow(fal) > 0
+}
 V <- bind_rows(lapply(arqs, function(f) {
   v <- read.csv(f, colClasses = c(cod6 = "character")); a <- v$ano[1]; ap <- min(a, ult_pop)
   meses <- v$meses[1]; completo <- grepl("–12$", meses) && a < as.integer(format(Sys.Date(), "%Y"))   # ano em curso é sempre parcial
@@ -18,14 +30,17 @@ V <- bind_rows(lapply(arqs, function(f) {
     left_join(pop |> filter(ano == ap) |> select(cod6, p60), by = "cod6") |>
     mutate(numerador = coalesce(vacinados_unicos, 0L), denominador = p60)
   stopifnot(nrow(d) == 223, !anyNA(d$denominador))
-  per <- paste0(a, if (!completo) " (parcial)" else if (ap != a) paste0(" (população de ", ap, ")") else "")
+  inc <- incompleto[as.character(a)]; inc <- completo && !is.na(inc) && inc   # ano em curso já é "parcial"
+  notas <- c(if (!completo) "parcial", if (inc) "dados incompletos", if (ap != a) paste0("população de ", ap))
+  per <- paste0(a, if (length(notas)) paste0(" (", paste(notas, collapse = "; "), ")") else "")
   cat(per, ": PB", sum(d$numerador), "/", sum(d$denominador), "=", round(100 * sum(d$numerador) / sum(d$denominador), 1),
       "% | denominador de", ap, "| municípios ≥ 90%:", sum(d$numerador / d$denominador >= 0.9), "\n")
   d |> transmute(indicador = "vacina_influenza_60", cod7, recorte_tipo = "total", recorte_valor = "total",
                  numerador, denominador, periodo = per, ano = a, ano_pop = ap)
 }))
 # período padrão = último ano completo; ele vem primeiro no arquivo (o app abre no primeiro período)
-padrao <- max(V$ano[!grepl("parcial", V$periodo)])
+ok <- V$ano[!grepl("parcial|incompleto", V$periodo)]
+padrao <- if (length(ok)) max(ok) else max(V$ano)
 V <- V |> arrange(ano != padrao, desc(ano))
 write.csv(V |> select(-ano, -ano_pop), "data-raw/intermediario/vacina.csv", row.names = FALSE)
 writeLines(as.character(padrao), "data-raw/intermediario/vacina_padrao.txt")
