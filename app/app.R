@@ -131,6 +131,45 @@ estilo <- "
 body{background:var(--pa-areia);color:var(--pa-tinta);overflow-x:hidden}
 a{color:var(--pa-azul)}
 :focus-visible{outline:3px solid var(--pa-sol)!important;outline-offset:2px}
+/* ---- Acessibilidade: botão flutuante e preferências ---- */
+.a11y-btn{position:fixed;left:14px;bottom:14px;z-index:2000;width:48px;height:48px;border-radius:50%;border:2px solid #fff;
+  background:var(--pa-azul);color:#fff;font-size:1.35rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.a11y-painel{position:fixed;left:14px;bottom:72px;z-index:2000;width:min(300px,calc(100vw - 28px));background:#fff;color:var(--pa-tinta);
+  border:1px solid var(--pa-linha);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.2);padding:14px 14px 10px}
+.a11y-painel[hidden]{display:none}
+.a11y-painel h2{font-size:1rem;font-weight:700;margin:0 0 8px;color:var(--pa-azul)}
+.a11y-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--pa-linha);font-size:.92rem}
+.a11y-linha:first-of-type{border-top:0}
+.a11y-grupo{display:flex;gap:4px}
+.a11y-grupo button,.a11y-tg{border:1px solid var(--pa-azul);background:#fff;color:var(--pa-azul);border-radius:8px;padding:3px 10px;font-weight:600;min-width:40px;min-height:34px}
+.a11y-tg[aria-pressed='true']{background:var(--pa-azul);color:#fff}
+.a11y-rodape{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:.8rem}
+.a11y-rodape button{border:0;background:none;color:var(--pa-terra);text-decoration:underline;padding:0}
+@media print{.a11y-btn,.a11y-painel,[vw]{display:none!important}}
+html.a11y-links a{text-decoration:underline!important}
+html.a11y-espaco body{letter-spacing:.04em;word-spacing:.12em}
+html.a11y-espaco p,html.a11y-espaco li,html.a11y-espaco .c,html.a11y-espaco td{line-height:1.8!important}
+html.a11y-contraste body,html.a11y-contraste .card,html.a11y-contraste .card-header,html.a11y-contraste .vg-card,html.a11y-contraste .bslib-sidebar-layout>.sidebar,
+html.a11y-contraste .navbar,html.a11y-contraste .modal-content,html.a11y-contraste .dropdown-menu,html.a11y-contraste .a11y-painel,
+html.a11y-contraste .vg-cab,html.a11y-contraste table,html.a11y-contraste th,html.a11y-contraste td,html.a11y-contraste .cit-bloco{background:#000!important;color:#fff!important;border-color:#fff!important}
+html.a11y-contraste,html.a11y-contraste body{background:#000!important}
+html.a11y-contraste body *{background-color:transparent!important;background-image:none!important;color:#fff;border-color:#888}
+html.a11y-contraste [_echarts_instance_],html.a11y-contraste .graf{background-color:#fff!important;border:2px solid #fff;border-radius:6px}
+html.a11y-contraste [_echarts_instance_] *{background-color:transparent!important}
+html.a11y-contraste body nav.navbar,html.a11y-contraste body .navbar.navbar-default{background:#000!important}
+html.a11y-contraste .marca div,html.a11y-contraste .marca small{color:#fff!important}
+html.a11y-contraste body .navbar .nav-link.active{color:#fff!important;text-decoration:underline!important}
+html.a11y-contraste .a11y-btn{background-color:#FFD400!important;color:#000!important;border-color:#000!important}
+html.a11y-contraste .navbar,html.a11y-contraste .bslib-page-navbar>.navbar{border-bottom:2px solid #FFD400!important}
+html.a11y-contraste a,html.a11y-contraste .nav-link,html.a11y-contraste .navbar-brand,html.a11y-contraste h1,html.a11y-contraste h2,html.a11y-contraste h3,
+html.a11y-contraste h4,html.a11y-contraste h5{color:#FFD400!important}
+html.a11y-contraste .text-muted,html.a11y-contraste small{color:#E6E6E6!important}
+html.a11y-contraste .btn,html.a11y-contraste .a11y-grupo button,html.a11y-contraste .a11y-tg,html.a11y-contraste .form-select,html.a11y-contraste .form-control,
+html.a11y-contraste .selectize-input,html.a11y-contraste .selectize-dropdown{background:#000!important;color:#fff!important;border:2px solid #FFD400!important}
+html.a11y-contraste .a11y-tg[aria-pressed='true']{background:#FFD400!important;color:#000!important}
+html.a11y-contraste .po-barra{background:#333!important}html.a11y-contraste .po-barra div{background:#FFD400!important}
+html.a11y-contraste .grafico,html.a11y-contraste canvas{border:2px solid #fff}
+
 .card{border-color:var(--pa-linha);box-shadow:none}
 .bslib-sidebar-layout>.sidebar{background:#fff;border-color:var(--pa-linha)}
 @media (max-width:576px){.marca small{display:none}.marca{font-size:.95rem}.marca img{width:30px;height:30px}}
@@ -237,7 +276,23 @@ ui <- page_navbar(
   title = div(class = "marca", tags$img(src = "marca.svg", alt = ""),
               div("Paraíba Amiga da Pessoa Idosa", tags$small("Painel de indicadores · por Matheus Spricido"))),
   window_title = "Paraíba Amiga da Pessoa Idosa – Painel de indicadores",
-  header = tags$head(tags$script(src = "echarts.min.js"), tags$script(src = "graficos.js"), tags$style(estilo)),
+  header = tagList(tags$head(tags$script(src = "echarts.min.js"), tags$script(src = "graficos.js"), tags$style(estilo)),
+    # Acessibilidade: botão flutuante (texto maior, alto contraste, espaçamento, links sublinhados, Libras)
+    tags$button(type = "button", class = "a11y-btn no-print", id = "a11y-abrir", `aria-expanded` = "false", `aria-controls` = "a11y-painel",
+                title = "Acessibilidade", `aria-label` = "Abrir opções de acessibilidade", HTML("&#9855;")),
+    div(id = "a11y-painel", class = "a11y-painel no-print", role = "region", `aria-label` = "Opções de acessibilidade", hidden = NA,
+      tags$h2("Acessibilidade"),
+      div(class = "a11y-linha", span(id = "a11y-rot-fonte", "Tamanho do texto"),
+          div(class = "a11y-grupo", role = "group", `aria-labelledby` = "a11y-rot-fonte",
+              tags$button(type = "button", `data-a11y` = "menor", `aria-label` = "Diminuir texto", "A\u2212"),
+              tags$button(type = "button", `data-a11y` = "normal", `aria-label` = "Texto no tamanho normal", "A"),
+              tags$button(type = "button", `data-a11y` = "maior", `aria-label` = "Aumentar texto", "A+"))),
+      div(class = "a11y-linha", span("Alto contraste"), tags$button(type = "button", class = "a11y-tg", `data-a11y` = "contraste", `aria-pressed` = "false", "Ativar")),
+      div(class = "a11y-linha", span("Mais espaço entre linhas"), tags$button(type = "button", class = "a11y-tg", `data-a11y` = "espaco", `aria-pressed` = "false", "Ativar")),
+      div(class = "a11y-linha", span("Sublinhar links"), tags$button(type = "button", class = "a11y-tg", `data-a11y` = "links", `aria-pressed` = "false", "Ativar")),
+      div(class = "a11y-linha", span("Libras (VLibras)"), tags$button(type = "button", class = "a11y-tg", `data-a11y` = "libras", `aria-pressed` = "false", "Ativar")),
+      div(class = "a11y-rodape", tags$button(type = "button", `data-a11y` = "restaurar", "Restaurar padrão"),
+          span(class = "text-muted", "Fica salvo neste navegador")))),
   theme = bs_theme(version = 5, primary = "#0E5A7A", secondary = "#C8553D", warning = "#F2A541",
                    fg = "#17262E", bg = "#FFFFFF", "font-size-base" = "0.98rem",
                    base_font = font_link("Lexend", href = "https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap"),

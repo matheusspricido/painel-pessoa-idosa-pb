@@ -320,3 +320,57 @@ $(function () {
 });
 $(document).on('shown.bs.tab', () => setTimeout(() => {
   const el = document.getElementById('cmp_graf'); const g = el && echarts.getInstanceByDom(el); if (g) g.resize(); }, 80));
+
+// ---- Acessibilidade: preferências guardadas no navegador (texto, contraste, espaçamento, links, Libras) ----
+(function () {
+  const CHAVE = 'pa-acessibilidade';
+  const passos = [0.9, 1, 1.15, 1.3, 1.5];
+  let pref = { fonte: 1, contraste: false, espaco: false, links: false, libras: false };
+  try { Object.assign(pref, JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch (e) {}
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(pref)); } catch (e) {} };
+  const redesenhar = () => setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+  let librasCarregado = false;
+  function carregaLibras() {
+    if (librasCarregado) { const w = document.querySelector('[vw]'); if (w) w.style.display = ''; return; }
+    librasCarregado = true;
+    const w = document.createElement('div'); w.setAttribute('vw', ''); w.className = 'enabled';
+    w.innerHTML = '<div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>';
+    document.body.appendChild(w);
+    const s = document.createElement('script'); s.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
+    s.onload = () => { try { new window.VLibras.Widget('https://vlibras.gov.br/app'); if (typeof window.onload === 'function') window.onload(); } catch (e) { console.log('VLibras', e); } };
+    s.onerror = () => { const b = document.querySelector('[data-a11y="libras"]'); if (b) b.textContent = 'Indisponível'; };
+    document.head.appendChild(s);
+  }
+  function aplica() {
+    const h = document.documentElement;
+    h.style.fontSize = (pref.fonte * 100) + '%';
+    h.classList.toggle('a11y-contraste', !!pref.contraste);
+    h.classList.toggle('a11y-espaco', !!pref.espaco);
+    h.classList.toggle('a11y-links', !!pref.links);
+    if (pref.libras) carregaLibras(); else { const w = document.querySelector('[vw]'); if (w) w.style.display = 'none'; }
+    document.querySelectorAll('.a11y-tg').forEach(b => { const on = !!pref[b.dataset.a11y];
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (b.textContent !== 'Indisponível') b.textContent = on ? 'Desativar' : 'Ativar'; });
+    redesenhar();
+  }
+  function liga() {
+    const btn = document.getElementById('a11y-abrir'), painel = document.getElementById('a11y-painel');
+    if (!btn || !painel) return setTimeout(liga, 300);
+    const fecha = () => { painel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.addEventListener('click', () => { const abrir = painel.hidden; painel.hidden = !abrir; btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      if (abrir) { const f = painel.querySelector('button'); if (f) f.focus(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !painel.hidden) { fecha(); btn.focus(); } });
+    document.addEventListener('click', e => { if (!painel.hidden && !painel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) fecha(); });
+    painel.addEventListener('click', e => {
+      const b = e.target.closest('[data-a11y]'); if (!b) return; const a = b.dataset.a11y;
+      let i = passos.indexOf(pref.fonte); if (i < 0) i = 1;
+      if (a === 'maior') pref.fonte = passos[Math.min(passos.length - 1, i + 1)];
+      else if (a === 'menor') pref.fonte = passos[Math.max(0, i - 1)];
+      else if (a === 'normal') pref.fonte = 1;
+      else if (a === 'restaurar') pref = { fonte: 1, contraste: false, espaco: false, links: false, libras: false };
+      else pref[a] = !pref[a];
+      salvar(); aplica();
+    });
+    aplica();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', liga); else liga();
+})();
