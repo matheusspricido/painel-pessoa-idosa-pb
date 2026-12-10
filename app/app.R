@@ -1066,6 +1066,10 @@ server <- function(input, output, session) {
     celula <- function(id, nm) {
       x <- df[df$id == id & df$territorio == nm, ]; u <- unid(id)
       if (nrow(x) && is.na(x$valor) && isTRUE(x$denominador == 0)) return(tags$td(class = "cmp-v", span(class = "text-muted small", "sem casos no período")))
+      if ((!nrow(x) || is.na(x$valor)) && nm %in% c("Nordeste", "Brasil")) {
+        mot <- if (cmp_rec()[1] != "total") "só no recorte total" else if (!usa_padrao(id)) "só no período mais recente"
+               else "sem dado com a mesma definição"
+        return(tags$td(class = "cmp-v", span(class = "text-muted small", mot))) }
       if (!nrow(x) || is.na(x$valor)) return(tags$td(class = "cmp-v", span(class = "text-muted", title = "Sem dado para este período ou recorte (motivo na linha do indicador)", "—")))
       tags$td(class = "cmp-v",
         div(class = "cmp-num", style = "white-space:nowrap", fmt_v(x$valor, u)),
