@@ -455,8 +455,7 @@ ui <- page_navbar(
         "pessoa idosa na Paraíba (223 municípios, 16 regiões de saúde, 3 macrorregiões)."),
       div(class = "autoria-sobre",
         p(strong("Idealização, levantamento de dados e desenvolvimento: Matheus Spricido.")),
-        p("Produto técnico em desenvolvimento no Mestrado Profissional em Saúde da Família (PROFSAÚDE). ",
-          "Validação técnica: Secretaria de Estado da Saúde da Paraíba (SES-PB).")),
+        p("Validação técnica: Secretaria de Estado da Saúde da Paraíba (SES-PB).")),
       h5("Regras de leitura"),
       tags$ul(
         tags$li("Um recorte (sexo, faixa etária, situação do domicílio) só aparece quando há numerador e denominador para ele."),
@@ -1563,7 +1562,7 @@ server <- function(input, output, session) {
 
   output$rodape <- renderUI(div(class = "rodape",
     paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, " · período mostrado: ", periodo(), ". "),
-    "Paraíba Amiga da Pessoa Idosa · idealização e desenvolvimento: Matheus Spricido · produto técnico em desenvolvimento no PROFSAÚDE · validação técnica SES-PB. ",
+    "Paraíba Amiga da Pessoa Idosa · idealização e desenvolvimento: Matheus Spricido · validação técnica SES-PB. ",
     tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank", "Código e dados abertos")))
   # no celular a barra lateral começa fechada: os seletores precisam existir mesmo escondidos
   # (link com período e ajuste do funil). Fica no fim porque outputOptions exige a saída já definida.
