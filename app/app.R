@@ -37,6 +37,8 @@ fluxo_mun <- if (file.exists("dados/fluxo_municipio.csv")) read.csv("dados/fluxo
 rot_cont <- function(id, per) { rc <- catalogo[[id]]$rotulo_contagem; if (is.null(rc)) return(NULL)
   if (!is.null(per) && grepl("^[0-9]{4}", per)) sub("[0-9]{4}–[0-9]{4}", sub(" .*$", "", per), rc) else rc }
 eh_ano <- function(p) grepl("^[0-9]{4}( |$)", p)
+# anos com dado anual (SIM/SIH/SINAN até 2025; 2026 só entra quando houver vacina com o ano)
+anos_cmp <- as.character(if ("vacina_influenza_60" %in% names(catalogo)) 2026:2015 else 2025:2015)
 nivel_ref <- c(contexto = "Indicador de contexto: sem meta", sem_meta = "Sem meta oficial", diretriz = "Diretriz oficial (sem meta numérica)",
                classificacao = "Classificação oficial", meta_tendencia = "Meta nacional de tendência", historica = "Sem meta vigente (referência histórica)",
                norma = "Norma de habilitação (sem meta de cobertura)", meta_oficial = "Meta oficial")
@@ -145,7 +147,7 @@ a{color:var(--pa-azul)}
 .subtitulo{color:#55626A;margin-bottom:4px}
 .chip{display:inline-block;background:#EEF4F6;color:var(--pa-azul);border-radius:14px;padding:2px 10px;font-size:.8rem;margin:0 6px 4px 0}
 .alerta-qualidade{background:#FBEDE8;border-left:4px solid var(--pa-terra);padding:8px 12px;border-radius:6px;font-size:.85rem;margin-bottom:10px}
-.cit-bloco{border:1px solid #E7E2D6;border-radius:8px;padding:10px 12px;margin:8px 0;background:#FBFCFD}
+.cit-bloco{border:1px solid #E7E2D6;border-radius:8px;padding:10px 12px;margin:0 0 10px;background:#FBFCFD}
 .cit-bloco .cit-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .cit-bloco .cit-cab b{color:#0E5A7A;font-size:.9rem}
 .cit-texto{font-size:.93rem;line-height:1.55;overflow-wrap:anywhere}
@@ -323,7 +325,7 @@ ui <- page_navbar(
                        options = list(maxItems = 5, plugins = list("remove_button"), placeholder = "Escolha até 5 territórios")),
         uiOutput("cmp_atalho"),
         selectInput("cmp_recorte", "Recorte", c("Total" = "total|total", "Homens" = "sexo|homens", "Mulheres" = "sexo|mulheres")),
-        selectInput("cmp_periodo", "Período", c("Mais recente de cada indicador" = "padrao", setNames(as.character(2026:2015), as.character(2026:2015)))),
+        selectInput("cmp_periodo", "Período", c("Mais recente de cada indicador" = "padrao", setNames(anos_cmp, anos_cmp))),
         selectInput("cmp_ind", "Indicador do gráfico", escolhas, selected = "mort_60"),
         checkboxInput("cmp_br", "Mostrar Nordeste e Brasil (só com a mesma definição)", TRUE),
         downloadButton("cmp_baixar", "Baixar a tabela (CSV)", class = "btn-sm btn-outline-primary no-print"),
@@ -374,13 +376,13 @@ ui <- page_navbar(
       ),
       h5("Métodos usados no painel"),
       tags$ul(class = "cit-metodos",
-        tags$li("Gráfico de funil: SPIEGELHALTER, D. J. Funnel plots for comparing institutional performance. ", tags$em("Statistics in Medicine"), ", v. 24, n. 8, p. 1185-1202, 2005."),
-        tags$li("Referência alcançável (ABC): KIEFE, C. I. et al. Identifying achievable benchmarks of care: concepts and methodology. ", tags$em("International Journal for Quality in Health Care"), ", v. 10, n. 5, p. 443-447, 1998."),
+        tags$li(HTML("Gráfico de funil: SPIEGELHALTER, D. J. Funnel plots for comparing institutional performance. <em>Statistics in Medicine</em>, v. 24, n. 8, p. 1185-1202, 2005.")),
+        tags$li(HTML("Referência alcançável (ABC): KIEFE, C. I. et al. Identifying achievable benchmarks of care: concepts and methodology. <em>International Journal for Quality in Health Care</em>, v. 10, n. 5, p. 443-447, 1998.")),
         tags$li("Lista de condições sensíveis à Atenção Primária: BRASIL. Ministério da Saúde. Secretaria de Atenção à Saúde. Portaria nº 221, de 17 de abril de 2008.")
       ),
       p(tags$small("Fórmula, numerador, denominador, fonte e cuidados de cada indicador estão na ficha técnica, na aba Indicadores. ",
                    "O código e o registro de decisões ficam no ",
-                   tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank", "repositório aberto"), "."))
+                   HTML('<a href="https://github.com/matheusspricido/painel-pessoa-idosa-pb" target="_blank">repositório aberto</a>.')))
     )
   ),
   nav_panel(
@@ -430,7 +432,7 @@ server <- function(input, output, session) {
       if (!is.null(q$cmp)) { v <- intersect(strsplit(q$cmp, ",", fixed = TRUE)[[1]], unlist(escolhas_terr)); if (length(v)) updateSelectizeInput(session, "cmp_terr", selected = head(v, 5)) }
       if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "cmp_ind", selected = q$ind)
       if (!is.null(q$rec) && q$rec %in% c("total|total", "sexo|homens", "sexo|mulheres")) updateSelectInput(session, "cmp_recorte", selected = q$rec)
-      if (!is.null(q$per) && q$per %in% as.character(2015:2026)) updateSelectInput(session, "cmp_periodo", selected = q$per)
+      if (!is.null(q$per) && q$per %in% anos_cmp) updateSelectInput(session, "cmp_periodo", selected = q$per)
     }
     if (!is.null(q$regiao)) regiao_pendente(q$regiao)
     if (!is.null(q$macro) && q$macro %in% muni$macro) updateSelectInput(session, "macro", selected = q$macro)
@@ -510,14 +512,14 @@ server <- function(input, output, session) {
   output$cit_painel <- renderUI({
     h <- hoje(); v <- versao$versao
     tagList(
-      bloco_cit("ABNT (NBR 6023:2018)", "cit_abnt", tagList(
-        "SPRICIDO, Matheus. ", tags$strong("Paraíba Amiga da Pessoa Idosa"), ": painel de indicadores. Versão ", v, ". João Pessoa, ", ano_versao,
-        ". Painel eletrônico. Disponível em: ", URL_PAINEL, ". Acesso em: ", h$d, " ", mes_abnt[h$m], " ", h$a, ".")),
+      bloco_cit("ABNT (NBR 6023:2018)", "cit_abnt", HTML(paste0(
+        "SPRICIDO, Matheus. <strong>Paraíba Amiga da Pessoa Idosa</strong>: painel de indicadores. Versão ", v, ". João Pessoa, ", ano_versao,
+        ". Painel eletrônico. Disponível em: ", URL_PAINEL, ". Acesso em: ", h$d, " ", mes_abnt[h$m], " ", h$a, "."))),
       bloco_cit("Vancouver", "cit_van", paste0(
         "Spricido M. Paraíba Amiga da Pessoa Idosa: painel de indicadores [Internet]. Versão ", v, ". João Pessoa: [s.n.]; ", ano_versao,
         " [citado ", h$a, " ", mes_van[h$m], " ", h$d, "]. Disponível em: ", URL_PAINEL)),
-      bloco_cit("APA (7ª ed.)", "cit_apa", tagList(
-        "Spricido, M. (", ano_versao, "). ", tags$em("Paraíba Amiga da Pessoa Idosa: Painel de indicadores"), " (Versão ", v, ") [Painel de dados]. ", URL_PAINEL)),
+      bloco_cit("APA (7ª ed.)", "cit_apa", HTML(paste0(
+        "Spricido, M. (", ano_versao, "). <em>Paraíba Amiga da Pessoa Idosa: Painel de indicadores</em> (Versão ", v, ") [Painel de dados]. ", URL_PAINEL))),
       bloco_cit("BibTeX", "cit_bib", paste0(
         "@misc{spricido", ano_versao, "painel,\n",
         "  author       = {Spricido, Matheus},\n",
@@ -676,7 +678,7 @@ server <- function(input, output, session) {
                                   paste0(r$nome[which.min(r$valor)], " – ", r$nome[which.max(r$valor)])) else caixa("Faixa", "—")
     c4 <- if (input$muni != "Nenhum") {
       dm <- d[d$nome == input$muni, ]; pares <- d[d$porte == porte_dest() & !is.na(d$valor), ]
-      caixa(paste(input$muni, "· mesmo porte"), fmt_v(dm$valor, u()),
+      caixa(paste(input$muni, "· mesmo porte"), if (nrow(dm) && is.na(dm$valor) && isTRUE(dm$denominador == 0)) "sem casos no período" else fmt_v(dm$valor, u()),
             paste0("mediana de ", nrow(pares), " municípios de ", porte_dest(), ": ", fmt_v(median(pares$valor), u())))
     } else caixa("Mediana dos municípios", fmt_v(if (nrow(r)) median(r$valor) else NA, u()), paste(nrow(r), "municípios no recorte"))
     div(class = "caixas", c1, c2, c3, c4)
@@ -952,10 +954,11 @@ server <- function(input, output, session) {
     } else c(if (n == 0) 0 else qchisq(0.025, 2 * n) / 2, qchisq(0.975, 2 * (n + 1)) / 2) / d * mult(id)
   }
   per_curto <- function(id) { f <- catalogo[[id]]
-    if (f$tipo == "censo") return(fonte_curta(id))
-    if (!identical(input$cmp_periodo, "padrao")) { pr <- per_cmp(todos()[[id]])
-      return(paste0(if (is.na(pr)) "sem dado anual para este período" else pr, " · ", fonte_curta(id))) }
-    paste0(if (length(f$periodos)) f$periodos[[1]] else sub(" \\(.*$", "", f$competencia), " · ", fonte_curta(id)) }
+    nt <- c(nota_rec(id), nota_per(id)); nt <- if (length(nt)) paste(nt, collapse = "; ") else NULL
+    base <- if (f$tipo == "censo") fonte_curta(id) else {
+      pr <- if (!identical(input$cmp_periodo, "padrao")) per_cmp(todos()[[id]]) else NA
+      paste0(if (!is.na(pr)) pr else if (length(f$periodos)) f$periodos[[1]] else sub(" \\(.*$", "", f$competencia), " · ", fonte_curta(id)) }
+    if (!is.null(nt)) paste0(base, " (", nt, ")") else base }
   cmp_lista <- reactive({
     sel <- input$cmp_terr; if (!length(sel)) sel <- "uf:25"
     lapply(sel, function(x) { p <- strsplit(x, ":", fixed = TRUE)[[1]]; t <- terr[terr$nivel == p[1] & terr$cod == p[2], ][1, ]
@@ -964,9 +967,21 @@ server <- function(input, output, session) {
   cmp_rec <- reactive(strsplit(if (is.null(input$cmp_recorte)) "total|total" else input$cmp_recorte, "|", fixed = TRUE)[[1]])
   per_cmp <- function(b) {          # período usado na comparação para um indicador (NA = não há esse ano)
     p <- input$cmp_periodo; if (is.null(p) || p == "padrao") return(b$periodo[1])
-    if (identical(b$periodo[1], b$periodo[nrow(b)]) || !any(eh_ano(unique(b$periodo[-1])))) return(NA)   # sem série anual (Censo, APS)
-    if (cmp_rec()[1] != "total") return(NA)       # anos isolados só existem no total
+    if (!tem_anual(b)) return(b$periodo[1])        # sem série anual (Censo, APS, CNES): usa o único/mais recente período
+    if (cmp_rec()[1] != "total") return(b$periodo[1])   # anos isolados só existem no total: usa a janela padrão
     ps <- unique(b$periodo); k <- ps[substr(ps, 1, 4) == p & eh_ano(ps)]; if (length(k)) k[1] else NA }
+  tem_anual <- function(b) !identical(b$periodo[1], b$periodo[nrow(b)]) && any(eh_ano(unique(b$periodo[-1])))
+  usa_padrao <- function(id) { b <- todos()[[id]]; identical(per_cmp(b), b$periodo[1]) }
+  nota_per <- function(id) {        # por que o indicador não está no ano escolhido
+    b <- todos()[[id]]; if (identical(input$cmp_periodo, "padrao") || is.null(input$cmp_periodo)) return(NULL)
+    if (!tem_anual(b)) return("sem série anual: período mais recente")
+    if (cmp_rec()[1] != "total") return("ano isolado só no total: janela padrão")
+    if (is.na(per_cmp(b))) { ps <- unique(b$periodo); a <- substr(ps[eh_ano(ps)], 1, 4)
+      return(if (length(a) && input$cmp_periodo < min(a)) paste0("série anual começa em ", min(a)) else paste0("sem dado para ", input$cmp_periodo)) }
+    NULL }
+  nota_rec <- function(id) {        # recorte escolhido não existe para o indicador
+    r <- cmp_rec(); if (r[1] == "total") return(NULL); b <- todos()[[id]]
+    if (!any(b$recorte_tipo == r[1] & b$recorte_valor == r[2])) paste0("sem recorte por ", tolower(rotulo_recorte[r[1]])) else NULL }
   linha_cmp <- function(id, nivel, cod) {
     b <- todos()[[id]]; r <- cmp_rec(); per <- per_cmp(b); if (is.na(per)) return(b[0, ])
     b[b$periodo == per & b$nivel == nivel & b$cod == cod & b$recorte_tipo == r[1] & b$recorte_valor == r[2], ]
@@ -988,7 +1003,7 @@ server <- function(input, output, session) {
       m
     })
   })
-  ref_cmp <- function(id, local) { if (!isTRUE(input$cmp_br) || cmp_rec()[1] != "total" || !identical(input$cmp_periodo, "padrao")) return(NA)
+  ref_cmp <- function(id, local) { if (!isTRUE(input$cmp_br) || cmp_rec()[1] != "total" || !usa_padrao(id)) return(NA)
     v <- refbr$valor[refbr$indicador == id & refbr$local == local]; if (length(v)) v[1] else NA }
 
   output$cmp_atalho <- renderUI({
@@ -1020,7 +1035,7 @@ server <- function(input, output, session) {
     tags$p(class = "subtitulo", paste0(paste(sapply(l, `[[`, "nome"), collapse = " × "),
       " · recorte: ", if (r[1] == "total") "total" else rv_label(r[2]),
       if (identical(input$cmp_periodo, "padrao")) ". Cada indicador no seu período mais recente; detalhes na aba Indicadores."
-      else paste0(". Ano ", input$cmp_periodo, ": só indicadores com dado anual (SIM, SIH, SINAN); Censo e APS aparecem como —; Nordeste e Brasil só no período padrão.")))
+      else paste0(". Ano ", input$cmp_periodo, " nos indicadores com série anual (SIM, SIH, SINAN); os demais aparecem no período mais recente, indicado em cada linha.")))
   })
 
   cmp_df <- reactive({
@@ -1050,7 +1065,8 @@ server <- function(input, output, session) {
                "Abaixo da PB" = "abaixo da PB", "Muito abaixo da PB" = "muito abaixo da PB")
     celula <- function(id, nm) {
       x <- df[df$id == id & df$territorio == nm, ]; u <- unid(id)
-      if (!nrow(x) || is.na(x$valor)) return(tags$td(class = "cmp-v", span(class = "text-muted", "—")))
+      if (nrow(x) && is.na(x$valor) && isTRUE(x$denominador == 0)) return(tags$td(class = "cmp-v", span(class = "text-muted small", "sem casos no período")))
+      if (!nrow(x) || is.na(x$valor)) return(tags$td(class = "cmp-v", span(class = "text-muted", title = "Sem dado para este período ou recorte (motivo na linha do indicador)", "—")))
       tags$td(class = "cmp-v",
         div(class = "cmp-num", style = "white-space:nowrap", fmt_v(x$valor, u)),
         if (!is.na(x$numerador)) div(class = "cmp-n", if (!is.null(catalogo[[id]]$rotulo_contagem)) paste(fmt_n(x$numerador), "casos")
@@ -1067,7 +1083,7 @@ server <- function(input, output, session) {
           tags$td(class = "cmp-ind", tags$a(href = "#", onclick = sprintf("Shiny.setInputValue('cmp_ind_click','%s',{priority:'event'});return false;", id),
                                            catalogo[[id]]$nome_curto),
                   div(class = "cmp-n", per_curto(id)),
-                  if (!is.null(abc_de(id)) && identical(input$cmp_periodo, "padrao") && cmp_rec()[1] == "total")
+                  if (!is.null(abc_de(id)) && usa_padrao(id) && cmp_rec()[1] == "total")
                     div(class = "cmp-n", style = "color:#2E7D5B", paste0("Alcançável na PB: ", fmt_v(abc_de(id), unid(id)))),
                   div(class = "cmp-n", style = "color:#8A949A", nivel_ref[[catalogo[[id]]$referencia$nivel]])),
           lapply(cols, function(nm) celula(id, nm)))))
@@ -1094,7 +1110,7 @@ server <- function(input, output, session) {
     req(identical(input$abas, "comparar")); id <- input$cmp_ind; df <- cmp_df(); df <- df[df$id == id & !is.na(df$valor), ]
     pbv <- linha_cmp(id, "uf", "25")$valor; if (!length(pbv)) pbv <- NULL else pbv <- round(pbv, 4)
     session$sendCustomMessage("comparar", list(id = "cmp_graf", unidade = unid(id), pb = if (length(pbv)) round(pbv, 4) else NULL,
-      linhas = c(if (!is.null(abc_de(id)) && identical(input$cmp_periodo, "padrao") && cmp_rec()[1] == "total")
+      linhas = c(if (!is.null(abc_de(id)) && usa_padrao(id) && cmp_rec()[1] == "total")
         list(list(nome = "Alcançável na PB", valor = abc_de(id), cor = "#2E7D5B")),
         if (!is.null(meta_de(id))) list(list(nome = "Meta oficial", valor = meta_de(id), cor = "#2E7D5B"))),
       itens = lapply(seq_len(nrow(df)), function(k) list(nome = df$territorio[k], valor = round(df$valor[k], 4),
