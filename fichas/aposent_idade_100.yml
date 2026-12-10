@@ -1,0 +1,37 @@
+id: aposent_idade_100
+bloco: Renda e proteção social
+ordem: 30
+nome_curto: "Aposentadorias por idade do INSS por 100 idosos"
+recortes: []
+comparacao: posicao
+comparar_porte: true
+requer_arquivo: data-raw/intermediario/extra_previdencia.csv
+nome: "Aposentadorias por idade emitidas pelo INSS por 100 pessoas com 60 anos ou mais"
+painel: 4
+tipo: protecao
+unidade: "por 100"
+multiplicador: 100
+fonte_curta: "INSS/MPS; MS"
+eixo_x: "Pessoas de 60+ (estimativa do MS)"
+versao_formula: "1.0"
+situacao: definitivo
+competencia: "dezembro do ano mais recente publicado"
+o_que_mede: "Quantas aposentadorias por idade (urbanas e rurais) o INSS pagou no município em dezembro, para cada 100 pessoas de 60 anos ou mais. Aproxima o alcance da proteção previdenciária entre os idosos, sobretudo a aposentadoria rural."
+formula: "aposentadorias por idade emitidas em dezembro ÷ população de 60+ × 100"
+numerador: "Quantidade de aposentadorias por idade emitidas pelo INSS no mês de dezembro, no município (Regime Geral de Previdência Social)."
+denominador: "Estimativa populacional do Ministério da Saúde de pessoas de 60+ do mesmo ano."
+fonte_numerador: "Ministério da Previdência Social, Benefícios emitidos por municípios segundo grupos de espécies (planilha ben_municipios_especie, posição de dezembro)."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo (TabNet ibge/cnv/popsvs2024br)."
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma das aposentadorias ÷ soma da população de 60+."
+comparacao_texto: "Posição dos municípios e das regiões. Não há meta: é um indicador de contexto da proteção social."
+cuidados:
+  - "Conta benefícios, não pessoas: quem acumula benefícios aparece uma vez por benefício, mas aposentadorias por idade raramente se acumulam."
+  - "A aposentadoria rural por idade começa aos 55 anos para mulheres e 60 para homens; a urbana, aos 62 e 65. O numerador inclui pessoas de 55 a 59 anos, então o indicador não é uma proporção de idosos e pode passar de 100."
+  - "O benefício é contado no município de emissão informado pelo Ministério, que costuma ser o de residência, mas pode diferir."
+  - "Não inclui BPC da pessoa idosa, aposentadorias por invalidez ou por tempo de contribuição, pensões nem regimes próprios de servidores."
+referencia:
+  nivel: "contexto"
+  texto: "Indicador de contexto: sem meta. Serve para ver onde a proteção previdenciária da pessoa idosa é menor e onde orientar a busca ativa de direitos (ex.: aposentadoria rural)."
+  fonte: "Ministério da Previdência Social, Emitidos por Municípios"
+  url: "https://www.gov.br/previdencia/pt-br/assuntos/previdencia-social/emitidos-municipios-2023"

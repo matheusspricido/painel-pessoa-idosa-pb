@@ -31,6 +31,7 @@ cuidados:
   - "Cobertura acima de 100% pode acontecer quando a estimativa populacional está abaixo da população real."
   - "O ano em curso aparece como parcial até dezembro; dados da RNDS sofrem atualização."
   - "O painel oficial do Ministério pode diferir por regra de contagem (doses × pessoas) e data de extração."
+  - "Os informes da SES-PB usam como denominador a população do Censo 2022 (615.328 idosos na PB) e as doses do período da campanha; o painel usa a estimativa do MS do ano e o ano inteiro. Por isso os percentuais diferem alguns pontos."
 referencia:
   nivel: "meta_oficial"
   texto: "Meta oficial do Ministério da Saúde: vacinar ao menos 90% das pessoas de 60 anos ou mais contra a influenza a cada ano (Nota Técnica nº 118/2025-CGICI/DPNI/SVSA/MS; Estratégia de vacinação contra a influenza 2026)."

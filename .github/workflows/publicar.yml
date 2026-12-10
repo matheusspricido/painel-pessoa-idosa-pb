@@ -41,6 +41,7 @@ jobs:
           Rscript data-raw/11_brasil_uf.R
           Rscript data-raw/12_anual_municipios.R
           Rscript data-raw/14_vacina_influenza_indicador.R
+          Rscript data-raw/15_previdencia_inss.R
           Rscript data-raw/04_base_longa.R
           Rscript data-raw/06_projecao_ibge.R
       - name: Gerar site estático

@@ -118,11 +118,20 @@ if (file.exists("data-raw/intermediario/anual.csv")) {
 }
 # Vacina contra influenza (14_vacina_influenza_indicador.R): anos civis, período padrão = último ano completo
 if (file.exists("data-raw/intermediario/vacina.csv") && "vacina_influenza_60" %in% names(fichas)) {
-  vc <- read.csv("data-raw/intermediario/vacina.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8")
+  vc <- read.csv("data-raw/intermediario/vacina.csv", colClasses = c(cod7 = "character", periodo = "character"), encoding = "UTF-8")
   pad <- readLines("data-raw/intermediario/vacina_padrao.txt")
   per_padrao[["vacina_influenza_60"]] <- pad; fichas$vacina_influenza_60$periodos <- list(pad)
   fichas$vacina_influenza_60$competencia <- paste0(pad, " (ano civil; outros anos no seletor de período)")
   mun <- bind_rows(mun |> filter(indicador != "vacina_influenza_60"), as_tibble(vc))
+}
+# Indicadores de fontes avulsas (scripts 15+): data-raw/intermediario/extra_<fonte>.csv, com o período em cada linha;
+# o período padrão vem de extra_<fonte>_padrao.txt (ou do primeiro período do arquivo)
+for (f in list.files("data-raw/intermediario", "^extra_[a-z0-9_]+\\.csv$", full.names = TRUE)) {
+  ex <- read.csv(f, colClasses = c(cod7 = "character", periodo = "character"), encoding = "UTF-8") |> filter(indicador %in% names(fichas))
+  if (!nrow(ex)) next
+  pf <- sub("\\.csv$", "_padrao.txt", f); pad <- if (file.exists(pf)) readLines(pf)[1] else ex$periodo[1]
+  for (i in unique(ex$indicador)) { per_padrao[[i]] <- pad; fichas[[i]]$periodos <- list(pad); fichas[[i]]$competencia <- pad }
+  mun <- bind_rows(mun |> filter(!indicador %in% unique(ex$indicador)), as_tibble(ex))
 }
 stopifnot(all(sort(unique(mun$indicador)) == sort(names(fichas))))
 stopifnot(!anyNA(mun$numerador), !anyNA(mun$denominador), all(mun$denominador >= 0), all(mun$numerador >= 0))
@@ -132,7 +141,7 @@ if (nrow(sem_den)) { cat("Recortes sem denominador (valor não se aplica):\n"); 
 # Proporções do Censo nunca passam de 100%; nos indicadores de serviço isso pode ocorrer porque o
 # denominador é o Censo 2022 (população de 2022 contra registros de 2025–26) — fica sinalizado, não é erro.
 tipo_ind <- sapply(mun$indicador, function(i) fichas[[i]]$tipo)
-stopifnot(all(mun$numerador <= mun$denominador | mun$indicador == "indice_envelhecimento" | mun$denominador == 0 | tipo_ind == "servico"))
+stopifnot(all(mun$numerador <= mun$denominador | mun$indicador == "indice_envelhecimento" | mun$denominador == 0 | tipo_ind %in% c("servico", "protecao")))
 acima <- mun |> filter(numerador > denominador, tipo_ind == "servico")
 if (nrow(acima)) { cat("Serviço acima de 100% (denominador Censo 2022 desatualizado):\n"); print(as.data.frame(acima)) }
 
