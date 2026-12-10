@@ -13,7 +13,7 @@ pop <- read.csv(paste0(REF, "anual_pop.csv"), colClasses = c(cod6 = "character")
 ult_pop <- max(pop$ano)
 V <- bind_rows(lapply(arqs, function(f) {
   v <- read.csv(f, colClasses = c(cod6 = "character")); a <- v$ano[1]; ap <- min(a, ult_pop)
-  meses <- v$meses[1]; completo <- grepl("–12$", meses)
+  meses <- v$meses[1]; completo <- grepl("–12$", meses) && a < as.integer(format(Sys.Date(), "%Y"))   # ano em curso é sempre parcial
   d <- mestra |> select(cod6, cod7) |> left_join(v |> select(cod6, vacinados_unicos), by = "cod6") |>
     left_join(pop |> filter(ano == ap) |> select(cod6, p60), by = "cod6") |>
     mutate(numerador = coalesce(vacinados_unicos, 0L), denominador = p60)
