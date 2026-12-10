@@ -10,8 +10,16 @@ suppressMessages({library(healthbR); library(dplyr)})
 ANOS <- as.integer(strsplit(Sys.getenv("VAC_ANOS", "2024,2025,2026"), ",")[[1]])
 REF <- "data-raw/referencia/"
 st <- sipni_status("microdados")
-vars <- c("co_paciente", "co_municipio_paciente", "sg_uf_paciente", "nu_idade_paciente", "ds_vacina", "sg_vacina",
-          "ds_dose_vacina", "dt_vacina", "st_documento", "dt_deletado_rnds")
+# Nomes das colunas variam entre o espelho R2 e o CSV do OpenDataSUS (healthbR não renomeia): lê todas as
+# colunas no primeiro mês, escolhe por nome e registra no log o que encontrou.
+pega <- function(nm, cand) { k <- cand[cand %in% nm]; if (length(k)) k[1] else NA_character_ }
+C_VAC <- c("ds_vacina", "descricao_vacina", "no_vacina", "nome_vacina", "sg_vacina", "sigla_vacina")
+C_PAC <- c("co_paciente", "codigo_paciente", "id_paciente")
+C_MUN <- c("co_municipio_paciente", "codigo_municipio_paciente", "co_ibge_municipio_paciente")
+C_IDA <- c("nu_idade_paciente", "numero_idade_paciente", "idade_paciente")
+C_DEL <- c("dt_deletado_rnds", "data_deletado_rnds")
+C_DOC <- c("st_documento", "status_documento")
+vars <- NULL
 for (ano in ANOS) {
   meses <- sort(unique(st$month[st$year == ano])); cat("== ano", ano, "meses:", meses, "\n")
   if (!length(meses)) next
@@ -21,9 +29,20 @@ for (ano in ANOS) {
                   error = function(e) { message("falha ", ano, "/", m, ": ", conditionMessage(e)); NULL })
     if (is.null(d) || !nrow(d)) next
     d <- as.data.frame(d)
-    if (m == meses[1]) { cat("colunas:", paste(names(d), collapse = ", "), "\n") }
+    nm <- names(d); cv <- pega(nm, C_VAC); cp <- pega(nm, C_PAC); cm <- pega(nm, C_MUN); ci <- pega(nm, C_IDA)
+    cd <- pega(nm, C_DEL); cdoc <- pega(nm, C_DOC)
+    if (m == meses[1]) {
+      cat("colunas:", paste(nm, collapse = ", "), "\n")
+      cat("usadas: vacina =", cv, "| paciente =", cp, "| município =", cm, "| idade =", ci, "| apagado =", cd, "\n")
+      if (!is.na(cv)) { tv <- sort(table(d[[cv]]), decreasing = TRUE); cat("vacinas mais frequentes:\n"); print(head(tv, 25)) }
+    }
+    if (anyNA(c(cv, cp, cm, ci))) stop("coluna obrigatória ausente (ver lista acima)")
+    d$ds_vacina <- as.character(d[[cv]]); d$co_paciente <- as.character(d[[cp]])
+    d$co_municipio_paciente <- as.character(d[[cm]]); d$nu_idade_paciente <- d[[ci]]
+    d$dt_deletado_rnds <- if (!is.na(cd)) as.character(d[[cd]]) else NA_character_
+    d$st_documento <- if (!is.na(cdoc)) as.character(d[[cdoc]]) else NA_character_
     # vacina contra influenza (gripe); exclui Haemophilus influenzae b (Hib), que também contém "influenza"
-    flu <- d[grepl("influenza", d$ds_vacina, ignore.case = TRUE) & !grepl("haemophilus|influenzae", d$ds_vacina, ignore.case = TRUE), ]
+    flu <- d[grepl("influenza|gripe|\\bflu\\b", d$ds_vacina, ignore.case = TRUE) & !grepl("haemophilus|influenzae|hib", d$ds_vacina, ignore.case = TRUE), ]
     diag[[length(diag) + 1]] <- data.frame(mes = m, registros_pb = nrow(d), registros_influenza = nrow(flu),
       apagados = sum(!is.na(flu$dt_deletado_rnds) & nzchar(as.character(flu$dt_deletado_rnds))),
       vacinas = paste(names(table(flu$ds_vacina)), collapse = " | "),
@@ -34,6 +53,7 @@ for (ano in ANOS) {
     flu <- flu[!sem_id, ]
     flu$idade <- suppressWarnings(as.integer(flu$nu_idade_paciente))
     flu <- flu[!is.na(flu$idade) & flu$idade >= 60, ]
+    if (!nrow(flu)) { rm(d, flu); next }
     partes[[length(partes) + 1]] <- data.frame(pac = as.character(flu$co_paciente),
       cod6 = substr(as.character(flu$co_municipio_paciente), 1, 6), mes = m, stringsAsFactors = FALSE)
     rm(d, flu); invisible(gc())
