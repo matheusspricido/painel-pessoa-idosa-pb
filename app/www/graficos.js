@@ -104,6 +104,7 @@ const PARAM_INICIAIS = (function () {
   // Indicadores de serviço: gráfico de funil
   Shiny.addCustomMessageHandler('funil', function (m) {
     const g = grafico(m.id); if (!g) return;
+    const estreito = g.getWidth() < 480;   // celular: legenda em mais linhas, eixo com nome curto
     const linha = (dados, nome, cor, tipo) => ({ type: 'line', name: nome, data: dados, showSymbol: false, silent: true,
       lineStyle: { color: cor, width: 1, type: tipo }, tooltip: { show: false } });
     const pontos = m.classes.map(c => ({ type: 'scatter', name: c.nome, itemStyle: { color: c.cor },
@@ -113,9 +114,9 @@ const PARAM_INICIAIS = (function () {
     g.setOption({
       tooltip: { ...TT, trigger: 'item', formatter: p => `<b>${p.data.nome}</b><br>${fmt(p.data.value[1], m.unidade)} ${m.unidade === '%' ? '' : m.unidade}<br>` +
         (m.rot_n ? `${fmtN(p.data.n)} ${m.rot_n}` : `${m.xnome_curto}: ${fmtN(p.data.value[0])}`) + `<br><span style="color:#55626A">${p.data.classe}</span>` },
-      legend: { bottom: 0, itemWidth: 10, textStyle: { fontSize: 11 }, data: m.classes.map(c => c.nome) },
-      grid: { left: 55, right: 40, top: 28, bottom: 80 },
-      xAxis: { type: 'log', min: m.xmin, max: m.xmax, name: m.xnome, nameLocation: 'middle', nameGap: 28,
+      legend: { bottom: 0, itemWidth: 10, itemGap: 6, textStyle: { fontSize: estreito ? 10 : 11 }, data: m.classes.map(c => c.nome) },
+      grid: { left: estreito ? 42 : 55, right: estreito ? 14 : 40, top: 28, bottom: estreito ? 118 : 80 },
+      xAxis: { type: 'log', min: m.xmin, max: m.xmax, name: estreito ? 'Pessoas (escala log)' : m.xnome, nameLocation: 'middle', nameGap: 28,
         axisLabel: { formatter: v => fmtN(v) } },
       yAxis: m.unidade === '%' ? { type: 'value', min: 0, max: 100, name: '%', nameLocation: 'middle', nameGap: 38 }
              : { type: 'value', min: 0, name: m.unidade, nameLocation: 'middle', nameGap: 42 },
