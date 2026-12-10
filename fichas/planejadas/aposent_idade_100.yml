@@ -1,3 +1,7 @@
+# SUSPENSO em 10/12/2026: a planilha do Ministério conta o benefício no município de EMISSÃO (agência/órgão pagador),
+# não no de residência. Municípios sem agência ficam perto de zero (Matinhas 0,3; Algodão de Jandaíra 0,4 por 100) e os
+# polos passam de 100 (Itaporanga 189,7). Só faria sentido por região ou macro; volta quando houver dado por residência
+# (ex.: Censo 2022 por município, ou extração do INSS/Dataprev por residência).
 id: aposent_idade_100
 bloco: Renda e proteção social
 ordem: 30

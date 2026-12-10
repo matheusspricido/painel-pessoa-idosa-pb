@@ -1,3 +1,5 @@
+# ATENÇÃO: o indicador está suspenso (ficha em fichas/planejadas/) porque a planilha conta o benefício no município de
+# emissão, não no de residência. O script continua guardando a série para uso futuro por região/macro.
 # Painel 4 — Renda e proteção social: benefícios do INSS emitidos por município (Ministério da Previdência Social).
 # Fonte: "Emitidos por Municípios" (gov.br/previdencia): ben_municipios_especie_<ano>.xlsx e
 # ben_municipios_clientela_<ano>.xlsx, posição de dezembro. No GitHub Actions tenta baixar o ano mais recente;
@@ -31,7 +33,7 @@ for (a in c(ano_atual, ano_atual - 1)) {
   d <- tryCatch(le_planilha(a), error = function(e) NULL)
   if (!is.null(d)) {
     stopifnot(sum(d$apos_idade) > 100000, all(d$apos_idade <= d$apos_total))
-    write.csv(d, paste0(REF, "inss_municipios_", a, ".csv"), row.names = FALSE); cat("INSS: baixado", a, "\n"); break
+    write.csv(d, paste0(REF, "inss_municipios_", a, ".csv"), row.names = FALSE, fileEncoding = "UTF-8"); cat("INSS: baixado", a, "\n"); break
   }
 }
 arqs <- sort(list.files(REF, "^inss_municipios_[0-9]{4}\\.csv$", full.names = TRUE), decreasing = TRUE)
