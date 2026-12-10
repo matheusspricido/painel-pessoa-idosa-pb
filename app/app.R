@@ -460,10 +460,7 @@ server <- function(input, output, session) {
   })
   periodo <- reactive(if (!is.null(input$periodo) && input$periodo %in% periodos_ind()) input$periodo
                        else if (!is.null(periodo_pendente()) && periodo_pendente() %in% periodos_ind()) periodo_pendente() else periodos_ind()[1])
-  # no celular a barra lateral começa fechada: os seletores precisam existir mesmo escondidos (link com período e ajuste do funil)
-  outputOptions(output, "seletor_periodo", suspendWhenHidden = FALSE)
-  outputOptions(output, "seletor_recorte", suspendWhenHidden = FALSE)
-  outputOptions(output, "opcao_funil", suspendWhenHidden = FALSE)
+
   base <- reactive({ b <- base_todos(); b[b$periodo == periodo(), ] })
 
   # Recorte: só os permitidos na ficha (regra 1)
@@ -1495,6 +1492,9 @@ server <- function(input, output, session) {
     paste0("Versão ", versao$versao, " · dados processados em ", versao$gerado_em, " · período mostrado: ", periodo(), ". "),
     "Paraíba Amiga da Pessoa Idosa · idealização e desenvolvimento: Matheus Spricido · produto técnico em desenvolvimento no PROFSAÚDE · validação técnica SES-PB. ",
     tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank", "Código e dados abertos")))
+  # no celular a barra lateral começa fechada: os seletores precisam existir mesmo escondidos
+  # (link com período e ajuste do funil). Fica no fim porque outputOptions exige a saída já definida.
+  for (o in c("seletor_periodo", "seletor_recorte", "opcao_funil")) outputOptions(output, o, suspendWhenHidden = FALSE)
 }
 
 shinyApp(ui, server)
