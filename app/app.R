@@ -44,6 +44,9 @@ nivel_ref <- c(contexto = "Indicador de contexto: sem meta", sem_meta = "Sem met
                norma = "Norma de habilitação (sem meta de cobertura)", meta_oficial = "Meta oficial")
 abc_de <- function(id) catalogo[[id]]$referencia$abc_valor
 meta_de <- function(id) catalogo[[id]]$referencia$meta_valor
+# posição com empates: "64º maior valor entre 223" ou "64º a 223º maior valor entre 223 (160 empatados)"
+pos_txt <- function(pos, emp, n) if (is.na(pos)) NULL else if (!is.na(emp) && emp > 1)
+  paste0(pos, "º a ", pos + emp - 1, "º maior valor entre ", n, " (", emp, " empatados)") else paste0(pos, "º maior valor entre ", n)
 txt_meta <- function(id, v, per = NULL) { m <- meta_de(id); if (is.null(m) || is.na(v)) return(NULL)
   if (!is.null(per) && grepl("parcial|incompleto", per)) return(paste0(if (grepl("incompleto", per)) "dados incompletos" else "ano em curso", ": sem julgamento da meta de ", fmt_v(m, unid(id))))
   if (v >= m) paste0("atingiu a meta de ", fmt_v(m, unid(id))) else paste0("abaixo da meta de ", fmt_v(m, unid(id))) }
@@ -209,6 +212,7 @@ a{color:var(--pa-azul)}
 .ref-fonte{margin-top:4px;font-size:.76rem;color:#55626A}
 .po-linha{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 60px 64px;gap:10px;align-items:center;padding:3px 0;font-size:.88rem}
 .po-barra{background:var(--pa-mar);height:12px;border-radius:6px;overflow:hidden}
+@media (max-width:480px){.po-linha{grid-template-columns:1fr auto auto;row-gap:2px}.po-linha .po-barra{grid-column:1 / -1;grid-row:2}}
 .po-barra div{background:var(--pa-azul);height:100%}
 .po-val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .po-n{color:#6A767C;text-align:right;font-size:.78rem}
@@ -424,7 +428,10 @@ server <- function(input, output, session) {
     q <- input$parametros_url
     if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "ind", selected = q$ind)
     if (!is.null(q$muni) && q$muni %in% muni$nome) updateSelectInput(session, "muni", selected = q$muni)
-    if (!is.null(q$per) && !identical(q$aba, "comparar")) periodo_pendente(q$per)
+    if (!is.null(q$per) && !identical(q$aba, "comparar")) {   # link antigo com só o ano (ex.: 2025) acha "2025 (dados incompletos)"
+      pp <- q$per; ind0 <- if (!is.null(q$ind) && q$ind %in% names(catalogo)) q$ind else names(catalogo)[1]
+      ps0 <- unique(dados_ind(ind0)$periodo); if (!pp %in% ps0) { k <- ps0[eh_ano(ps0) & substr(ps0, 1, 4) == substr(pp, 1, 4)]; if (length(k)) pp <- k[1] }
+      periodo_pendente(pp) }
     if (!is.null(q$recorte)) recorte_pendente(list(ind = if (is.null(q$ind)) "pct_60" else q$ind, rec = q$recorte))
     if (!is.null(q$terr) && q$terr %in% unlist(escolhas_terr)) updateSelectInput(session, "vg_terr", selected = q$terr)
     if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores", "comparar", "citar")) nav_select("abas", q$aba)
@@ -538,7 +545,8 @@ server <- function(input, output, session) {
     tab <- "Disponível em: http://tabnet.datasus.gov.br."
     refs <- list(
       SIM   = paste0("BRASIL. Ministério da Saúde. Sistema de Informações sobre Mortalidade (SIM). Brasília, DF: DATASUS. ", tab, ac),
-      SIH   = paste0("BRASIL. Ministério da Saúde. Sistema de Informações Hospitalares do SUS (SIH/SUS). Brasília, DF: DATASUS. ", tab, ac),
+      SIH   = if (grepl("microdados", fonte_curta(id))) paste0("BRASIL. Ministério da Saúde. Sistema de Informações Hospitalares do SUS (SIH/SUS): arquivos de AIH reduzida (RD), todas as UFs. Brasília, DF: DATASUS. Disponível em: https://datasus.saude.gov.br/transferencia-de-arquivos/.", ac)
+              else paste0("BRASIL. Ministério da Saúde. Sistema de Informações Hospitalares do SUS (SIH/SUS). Brasília, DF: DATASUS. ", tab, ac),
       SINAN = paste0("BRASIL. Ministério da Saúde. Sistema de Informação de Agravos de Notificação (SINAN): violência interpessoal/autoprovocada. Brasília, DF: DATASUS. ", tab, ac),
       CNES  = paste0("BRASIL. Ministério da Saúde. Cadastro Nacional de Estabelecimentos de Saúde (CNES). Brasília, DF: DATASUS. ", tab, ac),
       PNI   = paste0("BRASIL. Ministério da Saúde. Sistema de Informação do Programa Nacional de Imunizações (SI-PNI/RNDS): microdados de vacinação. Brasília, DF: Ministério da Saúde. Disponível em: https://dadosabertos.saude.gov.br.", ac),
@@ -677,7 +685,7 @@ server <- function(input, output, session) {
             paste(sum(r$classe == "Muito acima da PB"), "acima ·", sum(r$classe == "Muito abaixo da PB"), "abaixo"), "fora do limite de 99,8% do funil")
           else if (eh_servico()) caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
           else if (nrow(r)) caixa("Faixa entre os municípios", paste(fmt_v(min(r$valor), u()), "a", fmt_v(max(r$valor), u())),
-                                  paste0(r$nome[which.min(r$valor)], " – ", r$nome[which.max(r$valor)])) else caixa("Faixa", "—")
+                                  { nmin <- sum(r$valor == min(r$valor)); paste0(if (nmin > 1) paste(nmin, "municípios no mínimo") else r$nome[which.min(r$valor)], " – ", r$nome[which.max(r$valor)]) }) else caixa("Faixa", "—")
     c4 <- if (input$muni != "Nenhum") {
       dm <- d[d$nome == input$muni, ]; pares <- d[d$porte == porte_dest() & !is.na(d$valor), ]
       caixa(paste(input$muni, "· mesmo porte"), if (nrow(dm) && is.na(dm$valor) && isTRUE(dm$denominador == 0)) "sem casos no período" else fmt_v(dm$valor, u()),
@@ -752,11 +760,12 @@ server <- function(input, output, session) {
                   list(nome = i$regiao_saude_nome, nivel = "regiao", cod = sprintf("R%02d", i$regiao_saude)),
                   list(nome = paste("Macrorregião", i$macro), nivel = "macro", cod = paste0("M", i$macro)),
                   list(nome = "Paraíba", nivel = "uf", cod = "25"))
-    d <- dados_cls(); pos <- rank(-d$valor[!is.na(d$valor)], ties.method = "min"); names(pos) <- d$cod[!is.na(d$valor)]
+    d <- dados_cls(); vv <- d$valor[!is.na(d$valor)]; pos <- rank(-vv, ties.method = "min"); names(pos) <- d$cod[!is.na(d$valor)]
+    emp <- sapply(vv, function(v) sum(vv == v)); names(emp) <- names(pos)
     itens <- lapply(alvos, function(a) { x <- s[s$nivel == a$nivel & s$cod == a$cod, ]; if (!nrow(x) || is.na(x$valor)) return(NULL)
       icv <- ic_terr(id, x$numerador, x$denominador)
       list(nome = a$nome, valor = round(x$valor, 4), lo = if (is.na(icv[1])) NULL else round(icv[1], 4), hi = if (is.na(icv[2])) NULL else round(icv[2], 4),
-           ref = FALSE, n = fmt_n(x$numerador), pos = if (a$nivel == "municipio" && !is.na(pos[a$cod])) paste0(pos[a$cod], "º maior valor entre ", length(pos)) else NULL) })
+           ref = FALSE, n = if (u() == "%") paste(fmt_n(x$numerador), "de", fmt_n(round(x$denominador))) else paste(fmt_n(x$numerador), "casos"), pos = if (a$nivel == "municipio" && !is.na(pos[a$cod])) pos_txt(pos[[a$cod]], emp[[a$cod]], length(pos)) else NULL) })
     if (recorte()$tipo == "total" && periodo() == periodos_ind()[1]) for (loc in c("Nordeste", "Brasil")) { v <- refbr$valor[refbr$indicador == id & refbr$local == loc]
       if (length(v)) itens[[length(itens) + 1]] <- list(nome = loc, valor = round(v[1], 4), ref = TRUE) }
     itens <- Filter(Negate(is.null), itens)
@@ -795,24 +804,28 @@ server <- function(input, output, session) {
                                                                    cod = muni$cod[muni$nome == input$muni], cor = "#F2A541", largura = 3)
     series <- lapply(alvos, function(a) { s <- serie_terr(b, a$nivel, a$cod, anos, mm3)
       list(nome = a$nome, dados = s$v, cor = a$cor, largura = a$largura, tracejado = "solid") })
-    rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
+    rot <- ifelse(grepl("parcial|incompleto", anos), paste0(substr(anos, 1, 4), "*"), sub(" \\(preliminar\\)", "", anos)); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
     if (mm3) { keep <- -(1:2); rot <- rot[keep]; anos <- anos[keep]; series <- lapply(series, function(z) { z$dados <- z$dados[keep]; z }) }
     pre <- anos[grepl("preliminar|parcial|incompleto", anos)]
     session$sendCustomMessage("evolucao", list(id = "evol_terr", tipo = "linha", x = rot, series = series, decimais = 1,
-      preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = u()))
+      preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = u(),
+      rotulo_pre = if (any(grepl("parcial|incompleto", pre))) "* parcial ou incompleto" else "preliminar"))
   })
   output$evol_terr_nota <- renderText(paste0(
     if (length(anos_ind()) >= 5) "Cada ponto é um ano (ou, com a média móvel, a soma de 3 anos: numeradores ÷ denominadores). " else "Cada ponto é um ano. ",
     if (grepl("ajustada por idade", ficha()$nome)) "Taxas ajustadas por idade com a Paraíba do mesmo ano como padrão: a linha da Paraíba é a taxa bruta do ano e inclui o efeito do envelhecimento; para a tendência estadual sem esse efeito, veja o gráfico \"Evolução no tempo\". " else "",
     "Em município pequeno, um ano isolado oscila muito", if (length(anos_ind()) >= 5) ": prefira a média móvel. " else ". ",
-    if (grepl("Estimativa|estimativa|pessoas-ano|Pessoas-ano|população", ficha()$denominador)) "Denominador: estimativas do Ministério da Saúde do próprio ano. " else "Denominador do próprio ano. ",
+    if (grepl("Estimativa|estimativa|pessoas-ano|Pessoas-ano|população", ficha()$denominador)) paste0("Denominador: estimativas do Ministério da Saúde do próprio ano", if (any(grepl("população de", anos_ind()))) " (o ano em curso usa a última estimativa publicada)" else "", ". ") else "Denominador do próprio ano. ",
+    if (any(grepl("parcial|incompleto", anos_ind()))) "* ano parcial (em curso) ou com dados incompletos na fonte: não compare com os demais anos. " else "",
     "Escolha um ano específico no seletor \"Período\" para ver o mapa e o funil daquele ano."))
 
   # ---- Para onde vão: municípios onde os idosos do município em destaque se internam --------------
   output$para_onde_ui <- renderUI({
     if (is.null(fluxo_mun) || !grepl("^interna_n", input$ind)) return(NULL)
-    if (input$muni == "Nenhum") return(tags$small(class = "text-muted d-block mb-3",
-      "Escolha um município em destaque para ver para onde vão as internações dos idosos que moram nele."))
+    nota_fluxo <- tags$p(class = "small mb-2", style = "color:var(--pa-terra)",
+      "Fluxo, não desempenho: o valor depende sobretudo de haver hospital no município ou na região. Município sem hospital tem 0% no próprio município por definição.")
+    if (input$muni == "Nenhum") return(tagList(nota_fluxo, tags$small(class = "text-muted d-block mb-3",
+      "Escolha um município em destaque para ver para onde vão as internações dos idosos que moram nele.")))
     cod <- muni$cod[muni$nome == input$muni]; x <- fluxo_mun[fluxo_mun$cod7 == cod, ]; req(nrow(x))
     x <- x[order(-x$n), ]; tot <- sum(x$n); top <- head(x, 8); resto <- tot - sum(top$n)
     linhas <- lapply(seq_len(nrow(top)), function(k) { p <- top$n[k] / tot * 100
@@ -820,7 +833,7 @@ server <- function(input, output, session) {
           div(class = "po-barra", div(style = sprintf("width:%.1f%%", p))),
           span(class = "po-val", paste0(formatC(p, format = "f", digits = 1, decimal.mark = ","), "%")), span(class = "po-n", fmt_n(top$n[k]))) })
     card(card_header(paste0("Para onde vão as internações de idosos de ", input$muni)),
-         div(class = "po", linhas),
+         nota_fluxo, div(class = "po", linhas),
          tags$small(class = "text-muted", paste0("Internações SUS de residentes 60+ em 2023–2025 (", fmt_n(tot), " no total), por município do hospital.",
            if (resto > 0) paste0(" Outros destinos: ", fmt_n(resto), " internações.") else "",
            " Fonte: SIH-SUS, microdados (residência × município do hospital).")))
@@ -852,7 +865,7 @@ server <- function(input, output, session) {
       linhas = list(list(nome = "Nordeste", valor = round(ne, 4), cor = "#C8553D"), list(nome = "Brasil", valor = round(br, 4), cor = "#7A868C")),
       itens = lapply(seq_len(nrow(x)), function(k) list(nome = paste0(x$posicao[k], "º ", x$local[k]), valor = round(x$valor[k], 4), ref = FALSE,
         cor = if (x$local[k] == "Paraíba") "#F2A541" else if (x$regiao_uf[k] == "Nordeste") "#0E5A7A" else "#B9C0C4",
-        n = fmt_n(x$numerador[k])))))
+        n = if (u() == "%") paste(fmt_n(x$numerador[k]), "de", fmt_n(round(x$denominador[k]))) else paste(fmt_n(x$numerador[k]), "casos")))))
   })
 
   # ---- Evolução no tempo (séries disponíveis) -------------------------------------------
@@ -996,7 +1009,7 @@ server <- function(input, output, session) {
       b <- todos()[[id]]; pr <- per_cmp(b); if (is.na(pr)) return(NULL)
       b <- b[b$periodo == pr & b$recorte_tipo == r[1] & b$recorte_valor == r[2], ]
       m <- b[b$nivel == "municipio" & !is.na(b$valor), ]; if (!nrow(m)) return(NULL)
-      m$pos <- rank(-m$valor, ties.method = "min"); m$classe <- NA_character_
+      m$pos <- rank(-m$valor, ties.method = "min"); m$emp <- sapply(m$valor, function(v) sum(m$valor == v)); m$classe <- NA_character_
       if (catalogo[[id]]$tipo == "servico") {
         pbl <- b[b$nivel == "uf", ]; pp <- pbl$numerador / pbl$denominador
         if (length(pp) == 1 && pp > 0 && pp < 1) {
@@ -1046,16 +1059,16 @@ server <- function(input, output, session) {
     do.call(rbind, lapply(names(catalogo), function(id) do.call(rbind, c(
       lapply(l, function(t) { x <- linha_cmp(id, t$nivel, t$cod); if (nrow(x) > 1) x <- x[1, ]
         v <- if (nrow(x)) x$valor else NA; n <- if (nrow(x)) x$numerador else NA; d <- if (nrow(x)) x$denominador else NA
-        pos <- NA; cl <- NA
+        pos <- NA; cl <- NA; empv <- NA
         if (t$nivel == "municipio" && !is.null(mm[[id]])) { k <- match(t$cod, mm[[id]]$cod); cl <- mm[[id]]$classe[k]
-          if (catalogo[[id]]$tipo != "rede") pos <- mm[[id]]$pos[k] }
+          pos <- mm[[id]]$pos[k]; empv <- mm[[id]]$emp[k] }
         icv <- ic_terr(id, n, d)
         data.frame(id = id, territorio = t$nome, nivel = t$nivel, valor = v, numerador = n, denominador = d,
-                   ic_inf = icv[1], ic_sup = icv[2], posicao = pos, n_mun = if (is.null(mm[[id]])) NA else nrow(mm[[id]]), funil = cl,
+                   ic_inf = icv[1], ic_sup = icv[2], posicao = pos, empate = empv, n_mun = if (is.null(mm[[id]])) NA else nrow(mm[[id]]), funil = cl,
                    instavel = if (nrow(x)) isTRUE(x$instavel) else FALSE, stringsAsFactors = FALSE) }),
       lapply(c("Nordeste", "Brasil"), function(loc) { v <- ref_cmp(id, loc); if (is.na(v)) return(NULL)
         data.frame(id = id, territorio = loc, nivel = "ref", valor = v, numerador = NA, denominador = NA, ic_inf = NA, ic_sup = NA,
-                   posicao = NA, n_mun = NA, funil = NA, instavel = FALSE, stringsAsFactors = FALSE) })))))
+                   posicao = NA, empate = NA, n_mun = NA, funil = NA, instavel = FALSE, stringsAsFactors = FALSE) })))))
   })
 
   output$cmp_tabela <- renderUI({
@@ -1070,7 +1083,7 @@ server <- function(input, output, session) {
       x <- df[df$id == id & df$territorio == nm, ]; u <- unid(id)
       if (nrow(x) && is.na(x$valor) && isTRUE(x$denominador == 0)) return(tags$td(class = "cmp-v", span(class = "text-muted small", "sem casos no período")))
       if ((!nrow(x) || is.na(x$valor)) && nm %in% c("Nordeste", "Brasil")) {
-        mot <- if (cmp_rec()[1] != "total") "só no recorte total" else if (!usa_padrao(id)) "só no período mais recente"
+        mot <- if (!any(refbr$indicador == id & refbr$local == nm)) "sem dado com a mesma definição" else if (cmp_rec()[1] != "total") "só no recorte total" else if (!usa_padrao(id)) "só no período mais recente"
                else "sem dado com a mesma definição"
         return(tags$td(class = "cmp-v", span(class = "text-muted small", mot))) }
       if (!nrow(x) || is.na(x$valor)) return(tags$td(class = "cmp-v", span(class = "text-muted", title = "Sem dado para este período ou recorte (motivo na linha do indicador)", "—")))
@@ -1078,7 +1091,7 @@ server <- function(input, output, session) {
         div(class = "cmp-num", style = "white-space:nowrap", fmt_v(x$valor, u)),
         if (!is.na(x$numerador)) div(class = "cmp-n", if (!is.null(catalogo[[id]]$rotulo_contagem) && u != "%") paste(fmt_n(x$numerador), "casos")
                                                      else paste0(fmt_n(x$numerador), " de ", fmt_n(round(x$denominador)))),
-        if (!is.na(x$posicao)) div(class = "cmp-n", paste0(x$posicao, "º maior valor entre ", x$n_mun)),
+        if (!is.na(x$posicao)) div(class = "cmp-n", pos_txt(x$posicao, x$empate, x$n_mun)),
         if (!is.na(x$funil)) div(class = "cmp-n", span(class = "cmp-dot", style = paste0("background:", cor_cl[[x$funil]])), curto[[x$funil]]),
         if (isTRUE(x$instavel)) div(class = "cmp-n", style = "color:var(--pa-terra)", "instável"),
         if (!is.null(meta_de(id)) && x$nivel != "ref") { tm <- txt_meta(id, x$valor, per_cmp(todos()[[id]]))
@@ -1123,8 +1136,8 @@ server <- function(input, output, session) {
         if (!is.null(meta_de(id))) list(list(nome = "Meta oficial", valor = meta_de(id), cor = "#2E7D5B"))),
       itens = lapply(seq_len(nrow(df)), function(k) list(nome = df$territorio[k], valor = round(df$valor[k], 4),
         lo = if (is.na(df$ic_inf[k])) NULL else round(df$ic_inf[k], 4), hi = if (is.na(df$ic_sup[k])) NULL else round(df$ic_sup[k], 4),
-        ref = df$nivel[k] == "ref", n = if (is.na(df$numerador[k]) || catalogo[[id]]$tipo != "servico") NULL else fmt_n(df$numerador[k]),
-        pos = if (is.na(df$posicao[k])) NULL else paste0(df$posicao[k], "º maior valor entre ", df$n_mun[k])))))
+        ref = df$nivel[k] == "ref", n = if (is.na(df$numerador[k])) NULL else if (unid(id) == "%") paste(fmt_n(df$numerador[k]), "de", fmt_n(round(df$denominador[k]))) else paste(fmt_n(df$numerador[k]), "casos"),
+        pos = pos_txt(df$posicao[k], df$empate[k], df$n_mun[k])))))
   })
   output$cmp_evol_ui <- renderUI({
     b <- todos()[[input$cmp_ind]]; if (sum(eh_ano(unique(b$periodo))) < 3 || cmp_rec()[1] != "total") return(NULL)
@@ -1143,11 +1156,12 @@ server <- function(input, output, session) {
       v <- if (!mm3) round(x$valor, 4) else sapply(seq_along(anos), function(j) if (j < 3) NA else {
         d <- sum(x$denominador[(j - 2):j]); if (d > 0) round(sum(x$numerador[(j - 2):j]) / d * M, 4) else NA })
       list(nome = t$nome, dados = v, cor = if (t$nivel == "uf") "#1F2A30" else cores[k], largura = if (t$nivel == "uf") 2.5 else 2.5, tracejado = "solid") })
-    rot <- sub(" \\(preliminar\\)", "", anos); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
+    rot <- ifelse(grepl("parcial|incompleto", anos), paste0(substr(anos, 1, 4), "*"), sub(" \\(preliminar\\)", "", anos)); if (mm3) rot <- ifelse(seq_along(rot) < 3, rot, paste0(as.integer(substr(rot, 1, 4)) - 2, "–", substr(rot, 3, 4)))
     if (mm3) { keep <- -(1:2); rot <- rot[keep]; anos <- anos[keep]; series <- lapply(series, function(z) { z$dados <- z$dados[keep]; z }) }
     pre <- anos[grepl("preliminar|parcial|incompleto", anos)]
     session$sendCustomMessage("evolucao", list(id = "cmp_evol", tipo = "linha", x = rot, series = series, decimais = 1,
-      preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = unid(id)))
+      preliminar = if (length(pre)) rot[match(pre[1], anos)] else NULL, ynome = unid(id),
+      rotulo_pre = if (any(grepl("parcial|incompleto", pre))) "* parcial ou incompleto" else "preliminar"))
   })
   output$cmp_baixar <- downloadHandler(
     filename = function() "comparacao_territorios_pb.csv",
@@ -1244,7 +1258,8 @@ server <- function(input, output, session) {
         div(class = "c", if (!is.null(f$rotulo_contagem)) paste(fmt_n(l$numerador), f$rotulo_contagem)
                          else paste0(fmt_n(l$numerador), " de ", fmt_n(l$denominador))),
         if (length(comp)) div(class = "c", paste(comp, collapse = " · ")),
-        if (!is.null(pares)) div(class = "c", pares),
+        if (!is.null(pares) && !grepl("^interna_n", id)) div(class = "c", pares),
+        if (grepl("^interna_n", id)) div(class = "c", style = "color:var(--pa-terra)", "Fluxo, não desempenho: depende de haver hospital no município ou na região."),
         if (!is.null(abc_de(id))) div(class = "c", style = "color:#2E7D5B", paste0("Alcançável na PB: ", fmt_v(abc_de(id), u), " (referência, não meta)")),
         if (!is.null(meta_de(id))) { ok_meta <- !is.na(l$valor) && l$valor >= meta_de(id)
           div(class = "c", style = paste0("font-weight:600;color:", if (ok_meta) "#2E7D5B" else "var(--pa-terra)"),

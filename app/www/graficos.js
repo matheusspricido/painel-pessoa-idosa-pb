@@ -179,7 +179,7 @@ function desenhaEvolucao(m, tentativa) {
         markLine: (k === 0 && m.marca) ? { silent: true, symbol: 'none', lineStyle: { color: '#F2A541', width: 2 },
           label: { formatter: m.marca.texto, position: 'insideEndTop', color: '#55626A' }, data: [{ xAxis: m.marca.x }] } : undefined,
         markArea: (k === 0 && m.preliminar) ? { silent: true, itemStyle: { color: 'rgba(242,165,65,0.12)' },
-          label: { formatter: 'preliminar', color: '#8A6A2E', fontSize: 10, position: 'insideTop' },
+          label: { formatter: m.rotulo_pre || 'preliminar', color: '#8A6A2E', fontSize: 10, position: 'insideTop' },
           data: [[{ xAxis: m.preliminar }, { xAxis: ult }]] } : undefined }
     : { type: 'bar', name: s.nome, stack: 'total', data: s.dados, itemStyle: { color: s.cor }, barMaxWidth: 46,
         label: { show: true, formatter: p => p.value >= 6 ? p.value.toLocaleString('pt-BR') + '%' : '', color: '#fff', fontSize: 10 } });
@@ -292,7 +292,7 @@ function desenhaComparar(m, tentativa) {
       const x = p.data && p.data.item; if (!x) return '';
       return '<b>' + x.nome + '</b><br>' + f(x.valor) +
         (x.lo != null ? '<br>intervalo de 95%: ' + f(x.lo) + ' a ' + f(x.hi) : '') +
-        (x.n ? '<br>' + x.n + ' casos' : '') + (x.pos ? '<br>posição: ' + x.pos + ' (1º = maior)' : '') +
+        (x.n ? '<br>' + x.n : '') + (x.pos ? '<br>posição: ' + x.pos : '') +
         (x.ref ? '<br>referência externa, mesma definição' : ''); } },
     animation: false,
     grid: { left: 6, right: estreito ? 46 : 90, top: 16, bottom: 24, containLabel: true },
