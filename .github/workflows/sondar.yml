@@ -1,0 +1,38 @@
+name: Sondar fonte (baixa arquivos para inspeção)
+
+# Ferramenta de bastidor: baixa os endereços pedidos e guarda como artefato por 3 dias,
+# para conferir formato e conteúdo de uma fonte antes de montar o extrator. Não publica nada.
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: Endereços separados por espaço
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sondar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar
+        env:
+          URLS: ${{ inputs.urls }}
+        run: |
+          mkdir -p sonda
+          i=0
+          for u in $URLS; do
+            i=$((i+1))
+            nome="$(printf '%02d' $i)_$(basename "${u%%\?*}" | cut -c1-80)"
+            echo "== $u -> $nome"
+            curl -sSL --retry 3 --connect-timeout 20 --max-time 600 -A "Mozilla/5.0" -D "sonda/$nome.headers" -o "sonda/$nome" "$u" || echo "falhou: $u"
+            ls -la "sonda/$nome" || true
+            file "sonda/$nome" || true
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sonda
+          path: sonda/
+          retention-days: 3
