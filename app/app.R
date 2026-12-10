@@ -356,6 +356,7 @@ ui <- page_navbar(
       p("O painel pode ser usado em artigos, trabalhos de conclusão, dissertações, notas técnicas, relatórios de gestão e apresentações. ",
         "Cite o painel e, sempre que possível, também a fonte primária do dado (SIM, SIH, SINAN, IBGE, SIAPS etc.). ",
         "A data de acesso abaixo é a de hoje; troque pela data em que você consultou o dado."),
+      p(class = "small", HTML('<strong>Licença:</strong> os dados, textos e gráficos do painel podem ser copiados, adaptados e republicados, inclusive para fins comerciais, desde que citada a fonte (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR" target="_blank">Creative Commons Atribuição 4.0, CC BY 4.0</a>). Os dados de origem seguem as condições de cada fonte oficial.')),
       uiOutput("cit_painel")
     ),
     card(
@@ -413,7 +414,7 @@ ui <- page_navbar(
       ),
       p(tags$small("Código aberto: ", tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank",
                                             "github.com/matheusspricido/painel-pessoa-idosa-pb"),
-                   ". Gráficos: Apache ECharts (licença Apache 2.0). Malha municipal: IBGE."))
+                   ". Dados e textos do painel: licença CC BY 4.0 (cite a fonte). Gráficos: Apache ECharts (licença Apache 2.0). Malha municipal: IBGE."))
     )
   )
 )
