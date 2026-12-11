@@ -62,6 +62,10 @@ caixa_ref <- function(id) { r <- catalogo[[id]]$referencia; if (is.null(r)) retu
 pos_uf <- function(id) { x <- ufdados[ufdados$indicador == id & ufdados$local == "Paraíba", ]
   if (nrow(x)) paste0(x$posicao[1], "º maior entre as 27 UFs") else NULL }
 fluxo    <- read.csv("dados/fluxo.csv", encoding = "UTF-8")                                               # SIH-SUS 2023–2025, região de residência × região do hospital                                       # Brasil e Nordeste, mesma definição
+femur_hospital <- if (file.exists("dados/femur_hospital.csv"))
+  read.csv("dados/femur_hospital.csv", colClasses = c(hospital = "character")) else NULL
+suas_municipios <- if (file.exists("dados/acolhimento_suas_2023.csv"))
+  read.csv("dados/acolhimento_suas_2023.csv", colClasses = c(cod7 = "character"), encoding = "UTF-8") else NULL
 ger_macro <- read.csv("dados/geriatras_macro.csv", encoding = "UTF-8")                                    # CNES, geriatras no SUS
 txt_br <- function(id, u) { r <- refbr[refbr$indicador == id, ]
   if (!nrow(r)) return(NULL); paste(paste(r$local, fmt_v(r$valor, u)), collapse = " · ") }   # IBGE, Projeções da População, Revisão 2024
@@ -221,7 +225,7 @@ html.a11y-contraste .vg-cab::after{display:none}
 .vg-proj-fatos b{display:block;font-size:1.25rem;color:var(--pa-tinta)}
 .vg-proj-fatos span{font-size:.78rem;color:#55626A}
 .vg-texto{font-size:.9rem;color:#34424A;max-width:980px}
-.vg-causas{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:4px 0 18px}
+.vg-causas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;margin:4px 0 18px}
 .vg-causas .cx{background:#fff;border:1px solid #E7E2D6;border-radius:10px;padding:12px 14px}
 .vg-causas h6{font-size:.85rem;color:var(--pa-tinta);margin:0 0 8px;font-weight:700}
 .vg-causas .l{display:grid;grid-template-columns:1fr 52px;gap:6px;align-items:center;font-size:.78rem;margin:5px 0}
@@ -399,7 +403,10 @@ ui <- page_navbar(
       ),
       h4("Comparar territórios", class = "mb-1", style = "color:#0E5A7A"),
       uiOutput("cmp_sub"),
-      card(card_header(textOutput("cmp_graf_titulo", inline = TRUE)), div(id = "cmp_graf", style = "height:360px"),
+      card(card_header(textOutput("cmp_graf_titulo", inline = TRUE)),
+           conditionalPanel("output.cmp_tem_dados === 'true'", div(id = "cmp_graf", style = "height:360px")),
+           conditionalPanel("output.cmp_tem_dados === 'false'", tags$p(class = "text-muted my-3", role = "status",
+             "Sem dados para este indicador no período, recorte e territórios selecionados.")),
            tags$small(class = "text-muted", textOutput("cmp_graf_nota", inline = TRUE))),
       uiOutput("cmp_evol_ui"),
       card(card_header("Todos os indicadores lado a lado"), uiOutput("cmp_tabela")),
@@ -1176,8 +1183,16 @@ server <- function(input, output, session) {
   })
   observeEvent(input$cmp_ind_click, updateSelectInput(session, "cmp_ind", selected = input$cmp_ind_click))
 
+  cmp_graf_dados <- reactive({
+    req(input$cmp_ind)
+    df <- cmp_df()
+    df[df$id == input$cmp_ind & !is.na(df$valor), ]
+  })
+  output$cmp_tem_dados <- renderText(if (nrow(cmp_graf_dados())) "true" else "false")
+  outputOptions(output, "cmp_tem_dados", suspendWhenHidden = FALSE)
   output$cmp_graf_titulo <- renderText(catalogo[[input$cmp_ind]]$nome)
   output$cmp_graf_nota <- renderText({
+    if (!nrow(cmp_graf_dados())) return(NULL)
     f <- catalogo[[input$cmp_ind]]
     paste0(if (f$tipo == "servico") "Barras finas: intervalo de 95% do próprio território (quanto o valor poderia variar só pelo acaso). " else
              "Contagem completa ou rede de serviços: sem margem de erro. ",
@@ -1187,7 +1202,8 @@ server <- function(input, output, session) {
            ". Fonte: ", fonte_curta(input$cmp_ind), ".")
   })
   observe({
-    req(identical(input$abas, "comparar")); id <- input$cmp_ind; df <- cmp_df(); df <- df[df$id == id & !is.na(df$valor), ]
+    req(identical(input$abas, "comparar")); id <- input$cmp_ind; df <- cmp_graf_dados()
+    if (!nrow(df)) return()
     pbv <- linha_cmp(id, "uf", "25")$valor; if (!length(pbv)) pbv <- NULL else pbv <- round(pbv, 4)
     session$sendCustomMessage("comparar", list(id = "cmp_graf", unidade = unid(id), pb = if (length(pbv)) round(pbv, 4) else NULL,
       linhas = c(if (!is.null(abc_de(id)) && usa_padrao(id) && cmp_rec()[1] == "total")
@@ -1331,6 +1347,8 @@ server <- function(input, output, session) {
         tags$a(href = "#", class = "no-print", onclick = sprintf("Shiny.setInputValue('ir_ind','%s',{priority:'event'});return false;", id),
                "Ver o indicador completo →"))
     }
+    cods <- if (t$nivel == "municipio") t$cod else if (t$nivel == "regiao") muni$cod[muni$regiao_saude == i$regiao_saude] else
+            if (t$nivel == "macro") muni$cod[muni$macro == i$macro] else muni$cod
     quadro_causas <- function(fonte, titulo) {
       x <- causas[causas$nivel == t$nivel & causas$cod == t$cod & causas$fonte == fonte, ]
       if (!nrow(x)) return(NULL)
@@ -1347,6 +1365,7 @@ server <- function(input, output, session) {
       if (!nrow(x)) return(NULL)
       cat_ <- x[x$tipo == "categoria", ]; tot <- sum(cat_$n)
       ordem <- c("Na própria região de saúde", "Em outra região da mesma macro", "Em outra macrorregião",
+                 "Em outro estado", "Município do hospital não identificado",
                  "Hospital não identificado na Paraíba (provável outro estado)")
       cat_ <- cat_[match(ordem, cat_$item), ]; cat_ <- cat_[!is.na(cat_$n), ]
       de <- x[x$tipo == "destino", ]; de <- head(de[order(-de$n), ], 3)
@@ -1360,6 +1379,40 @@ server <- function(input, output, session) {
           div(class = "p", fmt_v(cat_$n[k] / tot * 100)))),
         if (nrow(de) && nv != "uf") div(class = "c", style = "font-size:.74rem;color:#55626A;margin-top:6px",
           paste0("Principais destinos fora da região: ", paste(sprintf("%s (%s)", de$item, fmt_v(de$n / tot * 100)), collapse = "; "))))
+    }
+    quadro_femur <- function() {
+      if (t$nivel != "uf" || is.null(femur_hospital)) return(NULL)
+      x <- femur_hospital[femur_hospital$operadas > 0, ]
+      if (!nrow(x)) return(NULL)
+      total <- sum(x$operadas)
+      x <- head(x[order(-x$operadas, x$hospital), ], 8)
+      nome_bonito <- function(v) vapply(strsplit(tolower(v), " +"), function(w) {
+        w <- ifelse(w %in% c("de", "da", "do", "das", "dos", "e"), w, paste0(toupper(substr(w, 1, 1)), substring(w, 2)))
+        w[w == "Dep"] <- "Dep."; w[w == "Dr"] <- "Dr."; paste(w, collapse = " ") }, "")
+      hospital <- if ("nome" %in% names(x)) ifelse(is.na(x$nome) | !nzchar(x$nome), paste("CNES", x$hospital), nome_bonito(x$nome)) else paste("CNES", x$hospital)
+      div(class = "cx", tags$h6("Onde operam fraturas de fêmur"),
+          tags$p(class = "c small", "Oito hospitais com mais internações cirúrgicas de residentes 60+ da Paraíba, SUS 2023–2025."),
+          tags$table(class = "table table-sm mb-1", style = "font-size:.78rem",
+            tags$thead(tags$tr(tags$th("Hospital"), tags$th(class = "text-end", "Internações operadas"))),
+            tags$tbody(lapply(seq_len(nrow(x)), function(k)
+              tags$tr(tags$td(hospital[k]), tags$td(class = "text-end", fmt_n(x$operadas[k])))),
+              if (total > sum(x$operadas)) tags$tr(tags$td("Demais hospitais"),
+                tags$td(class = "text-end", fmt_n(total - sum(x$operadas)))))),
+          tags$small(class = "text-muted", paste(fmt_n(total), "internações operadas ao todo. Fonte: microdados do SIH-SUS.")))
+    }
+    quadro_suas <- function() {
+      if (is.null(suas_municipios)) return(NULL)
+      x <- suas_municipios[suas_municipios$cod7 %in% cods, ]
+      acolhidos <- with(x, masc_60_79 + masc_80mais + fem_60_79 + fem_80mais)
+      div(class = "cx", tags$h6("Unidades de acolhimento do SUAS por município"),
+          if (nrow(x)) tags$table(class = "table table-sm mb-1", style = "font-size:.78rem",
+            tags$thead(tags$tr(tags$th("Município"), tags$th(class = "text-end", "Unidades"),
+              tags$th(class = "text-end", "Pessoas 60+ acolhidas"))),
+            tags$tbody(lapply(seq_len(nrow(x)), function(k)
+              tags$tr(tags$td(x$municipio[k]), tags$td(class = "text-end", fmt_n(x$unidades[k])),
+                tags$td(class = "text-end", fmt_n(acolhidos[k]))))))
+          else tags$p(class = "c small", "Nenhuma unidade no recorte publicado para este território."),
+          tags$small(class = "text-muted", "Censo SUAS 2023. Contagens declaradas pelas unidades; a coluna de acolhidos representa pessoas e a base não informa vagas."))
     }
     quadro_violencia <- function() {
       x <- vperfil[vperfil$nivel == t$nivel & vperfil$cod == t$cod, ]
@@ -1409,18 +1462,16 @@ server <- function(input, output, session) {
           div(class = "vg-causas",
             quadro_causas("obitos", "Principais causas de óbito de pessoas idosas, 2022–2024"),
             quadro_causas("internacoes", "Principais causas de internação SUS de pessoas idosas, 2023–2025"),
-            quadro_fluxo()),
-          tags$small(class = "text-muted d-block mb-2", "Causas: capítulos da CID-10, por município de residência. Onde internam: região de saúde de residência × região do hospital. Fonte: SIM e SIH-SUS (DATASUS/TabNet).")),
+            quadro_fluxo(), quadro_femur()),
+          tags$small(class = "text-muted d-block mb-2", "Causas: capítulos da CID-10, por município de residência. Onde internam: região de saúde de residência × região do hospital. Fontes: SIM e SIH-SUS (DATASUS). O quadro de fluxo usa microdados quando disponíveis, ou TabNet para o recorte regional.")),
         if (bl == "Rede de cuidados e proteção") tagList(
-          div(class = "vg-causas", quadro_violencia(), quadro_ilpi(), quadro_geriatria()),
+          div(class = "vg-causas", quadro_violencia(), quadro_ilpi(), quadro_geriatria(), quadro_suas()),
           tags$small(class = "text-muted d-block mb-2", "Violência: SINAN 2022–2024, por município de residência, vítimas de 60+. ILPI: IBGE, Censo 2022 (tabela 9869), só existe por estado.")),
         div(class = "vg-grade", lapply(ids, cartao)))
     })
 
     # Em números (contagens absolutas)
     n <- function(id, rt = "total", rv = "total", campo = "numerador") pega(id, t$nivel, t$cod, rt, rv)[[campo]]
-    cods <- if (t$nivel == "municipio") t$cod else if (t$nivel == "regiao") muni$cod[muni$regiao_saude == i$regiao_saude] else
-            if (t$nivel == "macro") muni$cod[muni$macro == i$macro] else muni$cod
     e <- extras[extras$cod7 %in% cods, ]
     av_h <- n("aval_multidimensional", "sexo", "homens"); av_m <- n("aval_multidimensional", "sexo", "mulheres")
     pv <- function(id, txt, rt = "total", rv = "total") paste0(fmt_v(n(id, rt, rv, "valor")), " ", txt)

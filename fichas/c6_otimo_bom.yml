@@ -34,7 +34,7 @@ cuidados:
   - "A unidade é a equipe; municípios com 1 ou 2 equipes só podem ter 0%, 50% ou 100% (por isso não recebem o selo de instável: o conceito de cada equipe é um resultado oficial, não uma estimativa)."
 referencia:
   nivel: "classificacao"
-  texto: "Classificação oficial de cada equipe no C6 (Cuidado da Pessoa Idosa): ótimo acima de 75 pontos, bom de 50 a 75, suficiente de 25 a 50, regular até 25; quatro boas práticas de 25 pontos (consulta, peso e altura, duas visitas do ACS, vacina contra influenza). Não há meta para o percentual de equipes ótimo ou bom; a linha \"alcançável na PB\" mostra o maior percentual que os municípios da Paraíba já atingem."
-  fonte: "Ministério da Saúde/SAPS, Nota Metodológica C6 – Cuidado da Pessoa Idosa (19/06/2026)"
+  texto: "Classificação oficial de cada equipe no C6 (Cuidado da Pessoa Idosa): ótimo acima de 75 até 100 pontos, bom acima de 50 até 75, suficiente acima de 25 até 50 e regular até 25; quatro boas práticas de 25 pontos (consulta, peso e altura, duas visitas do ACS, vacina contra influenza). Não há meta para o percentual de equipes ótimo ou bom; a linha \"alcançável na PB\" mostra o maior percentual que os municípios da Paraíba já atingem."
+  fonte: "Ministério da Saúde/SAPS, Nota Metodológica C6 – Cuidado da Pessoa Idosa (SEI 0056053813, 19/06/2026)"
   url: "https://www.gov.br/saude/pt-br/composicao/saps/publicacoes/fichas-tecnicas/equipe-de-atencao-primaria-e-saude-da-familia/nota-metodologica-c6-cuidado-da-pessoa-idosa"
   abc: "maior"

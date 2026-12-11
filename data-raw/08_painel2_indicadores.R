@@ -86,10 +86,41 @@ fluxo_linhas <- function() {
   cat("Fluxo: total", sum(f$n), "| base agregada", tot_rd, "\n"); stopifnot(abs(sum(f$n) - tot_rd) <= 0.001 * tot_rd)
   # destinos para o quadro "para onde vão" (município, outro estado agrupado)
   nomes <- setNames(mestra$municipio, mestra$cod6)
-  dd <- f |> mutate(dest = ifelse(destino %in% mestra$cod6, nomes[destino], "Outro estado")) |>
+  fora_pb <- grepl("^(11|12|13|14|15|16|17|21|22|23|24|26|27|28|29|31|32|33|35|41|42|43|50|51|52|53)[0-9]{4}$", f$destino)
+  f <- f |> mutate(dest = case_when(destino %in% mestra$cod6 ~ nomes[destino],
+                                   fora_pb ~ "Outro estado",
+                                   TRUE ~ "Município do hospital não identificado"))
+  dd <- f |>
     group_by(cod6, dest) |> summarise(n = sum(n), .groups = "drop") |>
     left_join(mestra[, c("cod6", "cod7")], by = "cod6")
   write.csv(dd |> transmute(cod7, destino = dest, n), "app/dados/fluxo_municipio.csv", row.names = FALSE, fileEncoding = "UTF-8")
+  macro_de_mun <- setNames(mestra$macro, mestra$cod6)
+  reg_nome <- setNames(mestra$regiao_saude_nome, mestra$cod6)
+  fr <- f |> mutate(rr = sprintf("R%02d", reg[cod6]), macro = paste0("M", macro_de_mun[cod6]),
+                    categoria = case_when(mesma_reg ~ "Na própria região de saúde",
+                      !is.na(reg[destino]) & macro_de_mun[destino] == macro_de_mun[cod6] ~ "Em outra região da mesma macro",
+                      !is.na(reg[destino]) ~ "Em outra macrorregião",
+                      fora_pb ~ "Em outro estado",
+                      TRUE ~ "Município do hospital não identificado"),
+                    destino_regiao = reg_nome[destino])
+  categorias <- fr |> group_by(rr, macro, categoria) |> summarise(n = sum(n), .groups = "drop")
+  outros <- fr |> filter(!mesma_reg, !is.na(destino_regiao)) |>
+    group_by(rr, macro, destino_regiao) |> summarise(n = sum(n), .groups = "drop")
+  resume_fluxo <- function(base, coluna, tipo) {
+    base |> group_by(cod = .data[[coluna]], item) |> summarise(n = sum(n), .groups = "drop") |>
+      mutate(tipo = .env$tipo)
+  }
+  categorias <- categorias |> rename(item = categoria)
+  outros <- outros |> rename(item = destino_regiao)
+  quadro <- bind_rows(
+    categorias |> mutate(uf = "25") |> resume_fluxo("uf", "categoria") |> mutate(nivel = "uf"),
+    resume_fluxo(categorias, "macro", "categoria") |> mutate(nivel = "macro"),
+    resume_fluxo(categorias, "rr", "categoria") |> mutate(nivel = "regiao"),
+    resume_fluxo(outros, "macro", "destino") |> mutate(nivel = "macro"),
+    resume_fluxo(outros, "rr", "destino") |> mutate(nivel = "regiao"))
+  stopifnot(all(vapply(c("uf", "macro", "regiao"), function(nv)
+    sum(quadro$n[quadro$nivel == nv & quadro$tipo == "categoria"]) == sum(f$n), logical(1))))
+  write.csv(quadro |> select(nivel, cod, tipo, item, n) |> mutate(fonte = "microdados"), "app/dados/fluxo.csv", row.names = FALSE)
   t <- f |> group_by(cod6) |> summarise(d = sum(n), m = sum(n[mesmo_mun]), r = sum(n[mesma_reg]))
   bind_rows(t |> transmute(indicador = "interna_no_municipio_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = m, denominador = d),
             t |> transmute(indicador = "interna_na_regiao_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = r, denominador = d))
@@ -107,6 +138,9 @@ femur_linhas <- function() {
   stopifnot(sum(f$internacoes) == tot_rd, all(f$operadas <= f$internacoes))
   hosp <- f |> group_by(hospital) |> summarise(internacoes = sum(internacoes), operadas = sum(operadas),
                                                dias_operadas = sum(dias_operadas), operadas_ate7 = sum(operadas_ate7), .groups = "drop")
+  nomes_hosp <- lc("fluxo_local") |> transmute(hospital = substr(estab, 1, 7), nome = sub("^[0-9]+ ", "", estab)) |>
+    distinct(hospital, .keep_all = TRUE)
+  hosp <- hosp |> left_join(nomes_hosp, by = "hospital")
   write.csv(hosp, "app/dados/femur_hospital.csv", row.names = FALSE)
   t <- f |> group_by(cod6) |> summarise(i = sum(internacoes), o = sum(operadas), d = sum(dias_operadas), .groups = "drop")
   bind_rows(t |> transmute(indicador = "femur_operados_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = o, denominador = i),
@@ -176,33 +210,36 @@ causas <- bind_rows(
   cc |> group_by(nivel = "uf", cod = "25", fonte, capitulo) |> summarise(n = sum(n), .groups = "drop"))
 write.csv(causas, "app/dados/causas.csv", row.names = FALSE, fileEncoding = "UTF-8")
 print(causas |> filter(nivel == "uf") |> group_by(fonte) |> mutate(pct = round(n / sum(n) * 100, 1)) |> arrange(fonte, -n) |> slice_head(n = 5) |> as.data.frame())
-# ---- Fluxo: onde os idosos de cada região de saúde internam (SIH-SUS 2023–2025) ----
-rcod <- function(x) sprintf("R%02d", as.integer(substr(x, 4, 5)))
-fl_loc <- lc("fluxo_local") |> transmute(estab, rh = rcod(regiao_hosp))
-fl <- lc("fluxo_resid") |> transmute(estab, rr = rcod(regiao_res), n) |> left_join(fl_loc, by = "estab")
-stopifnot(!anyNA(fl$rh))
-macro_de <- mestra |> distinct(r = sprintf("R%02d", regiao_saude), macro) |> (\(d) setNames(d$macro, d$r))()
-tot <- lc("fluxo_tot") |> transmute(rr = rcod(regiao_res), total = n)
-dest <- fl |> mutate(cat = case_when(rh == rr ~ "Na própria região de saúde",
-                                     macro_de[rh] == macro_de[rr] ~ "Em outra região da mesma macro",
-                                     TRUE ~ "Em outra macrorregião")) |>
-  group_by(rr, cat) |> summarise(n = sum(n), .groups = "drop")
-fora <- tot |> left_join(fl |> group_by(rr) |> summarise(id = sum(n)), by = "rr") |>
-  transmute(rr, cat = "Hospital não identificado na Paraíba (provável outro estado)", n = total - id)
-stopifnot(all(fora$n >= 0))
-base_fl <- bind_rows(dest, fora) |> mutate(macro = macro_de[rr])
-nomes_reg <- lc("fluxo_tot") |> transmute(rr = rcod(regiao_res), nome = sub("^[0-9]+ ", "", regiao_res))
-top <- fl |> filter(rh != rr) |> group_by(rr, rh) |> summarise(n = sum(n), .groups = "drop") |>
-  left_join(nomes_reg |> rename(rh = rr, destino = nome), by = "rh")
-fluxo <- bind_rows(
-  base_fl |> transmute(nivel = "regiao", cod = rr, tipo = "categoria", item = cat, n),
-  base_fl |> group_by(nivel = "macro", cod = paste0("M", macro), tipo = "categoria", item = cat) |> summarise(n = sum(n), .groups = "drop"),
-  base_fl |> group_by(nivel = "uf", cod = "25", tipo = "categoria", item = cat) |> summarise(n = sum(n), .groups = "drop"),
-  top |> transmute(nivel = "regiao", cod = rr, tipo = "destino", item = destino, n),
-  top |> mutate(macro = macro_de[rr]) |> group_by(nivel = "macro", cod = paste0("M", macro), tipo = "destino", item = destino) |>
-    summarise(n = sum(n), .groups = "drop"))
-stopifnot(sum(fluxo$n[fluxo$nivel == "uf" & fluxo$tipo == "categoria"]) == sum(tot$total))
-write.csv(fluxo, "app/dados/fluxo.csv", row.names = FALSE, fileEncoding = "UTF-8")
-print(fluxo |> filter(nivel == "uf") |> mutate(pct = round(n / sum(n) * 100, 1)) |> as.data.frame())
-print(base_fl |> group_by(rr) |> mutate(pct = round(n / sum(n) * 100, 1)) |> filter(cat == "Na própria região de saúde") |> arrange(pct) |> as.data.frame())
+# Enquanto a extração municipal não estiver completa, mantém a visualização regional do TabNet.
+if (!all(file.exists(arq_fl))) {
+  # ---- Fluxo: onde os idosos de cada região de saúde internam (SIH-SUS 2023–2025) ----
+  rcod <- function(x) sprintf("R%02d", as.integer(substr(x, 4, 5)))
+  fl_loc <- lc("fluxo_local") |> transmute(estab, rh = rcod(regiao_hosp))
+  fl <- lc("fluxo_resid") |> transmute(estab, rr = rcod(regiao_res), n) |> left_join(fl_loc, by = "estab")
+  stopifnot(!anyNA(fl$rh))
+  macro_de <- mestra |> distinct(r = sprintf("R%02d", regiao_saude), macro) |> (\(d) setNames(d$macro, d$r))()
+  tot <- lc("fluxo_tot") |> transmute(rr = rcod(regiao_res), total = n)
+  dest <- fl |> mutate(cat = case_when(rh == rr ~ "Na própria região de saúde",
+                                       macro_de[rh] == macro_de[rr] ~ "Em outra região da mesma macro",
+                                       TRUE ~ "Em outra macrorregião")) |>
+    group_by(rr, cat) |> summarise(n = sum(n), .groups = "drop")
+  fora <- tot |> left_join(fl |> group_by(rr) |> summarise(id = sum(n)), by = "rr") |>
+    transmute(rr, cat = "Hospital não identificado na Paraíba (provável outro estado)", n = total - id)
+  stopifnot(all(fora$n >= 0))
+  base_fl <- bind_rows(dest, fora) |> mutate(macro = macro_de[rr])
+  nomes_reg <- lc("fluxo_tot") |> transmute(rr = rcod(regiao_res), nome = sub("^[0-9]+ ", "", regiao_res))
+  top <- fl |> filter(rh != rr) |> group_by(rr, rh) |> summarise(n = sum(n), .groups = "drop") |>
+    left_join(nomes_reg |> rename(rh = rr, destino = nome), by = "rh")
+  fluxo <- bind_rows(
+    base_fl |> transmute(nivel = "regiao", cod = rr, tipo = "categoria", item = cat, n),
+    base_fl |> group_by(nivel = "macro", cod = paste0("M", macro), tipo = "categoria", item = cat) |> summarise(n = sum(n), .groups = "drop"),
+    base_fl |> group_by(nivel = "uf", cod = "25", tipo = "categoria", item = cat) |> summarise(n = sum(n), .groups = "drop"),
+    top |> transmute(nivel = "regiao", cod = rr, tipo = "destino", item = destino, n),
+    top |> mutate(macro = macro_de[rr]) |> group_by(nivel = "macro", cod = paste0("M", macro), tipo = "destino", item = destino) |>
+      summarise(n = sum(n), .groups = "drop"))
+  stopifnot(sum(fluxo$n[fluxo$nivel == "uf" & fluxo$tipo == "categoria"]) == sum(tot$total))
+  write.csv(fluxo |> mutate(fonte = "tabnet"), "app/dados/fluxo.csv", row.names = FALSE, fileEncoding = "UTF-8")
+  print(fluxo |> filter(nivel == "uf") |> mutate(pct = round(n / sum(n) * 100, 1)) |> as.data.frame())
+  print(base_fl |> group_by(rr) |> mutate(pct = round(n / sum(n) * 100, 1)) |> filter(cat == "Na própria região de saúde") |> arrange(pct) |> as.data.frame())
+}
 cat("Painel 2: OK\n")

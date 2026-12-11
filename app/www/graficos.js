@@ -84,8 +84,8 @@ const PARAM_INICIAIS = (function () {
         `<b>${p.data.nome}</b><br>${p.data.reg}<br>${(p.data.value === null || p.data.value === undefined) ? 'não se aplica' : fmt(p.data.value, m.unidade)} (${p.data.num} de ${p.data.den})` +
         (p.data.alerta ? `<br><span style="color:#B5562A">⚠ ${p.data.alerta}</span>` : '') +
         '<br><small>Clique para selecionar</small>' : '' },
-      visualMap: { min: m.min, max: m.max, orient: 'horizontal', left: 'center', bottom: 4, itemWidth: 12, itemHeight: 160,
-        calculable: false, text: [fmt(m.max, m.unidade) + ' ou mais', fmt(m.min, m.unidade) + ' ou menos'],
+      visualMap: { min: m.min, max: m.max, orient: 'horizontal', left: 'center', bottom: 4, itemWidth: 12, itemHeight: 82,
+        calculable: false, text: ['≥ ' + fmt(m.max, m.unidade), '≤ ' + fmt(m.min, m.unidade)],
         inRange: { color: ['#EEF4F6', '#B9D3DD', '#6FA3B8', '#2F7895', '#0E5A7A'] }, textStyle: { fontSize: 11 } },
       series: [{ type: 'map', map: 'PB', nameProperty: 'codarea', roam: true, selectedMode: false,
         layoutCenter: ['50%', '44%'], layoutSize: '95%',
