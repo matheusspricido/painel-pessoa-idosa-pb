@@ -70,6 +70,9 @@ executar <- function() {
                 hospital = as.character(CNES), unidade_idade = as.integer(COD_IDADE),
                 idade = as.integer(IDADE), tipo_aih = as.integer(IDENT),
                 cid = as.character(DIAG_PRINC),
+                proc = if ("PROC_REA" %in% names(rd)) as.character(PROC_REA) else NA_character_,
+                dias = if ("DIAS_PERM" %in% names(rd)) suppressWarnings(as.integer(DIAS_PERM)) else NA_integer_,
+                obito = if ("MORTE" %in% names(rd)) as.character(MORTE) == "1" else NA,
                 sexo = case_when(trimws(SEXO) == "1" ~ "homens", trimws(SEXO) %in% c("2", "3") ~ "mulheres",
                                  TRUE ~ "ignorado")) |>
       filter(tipo_aih == 1L, (unidade_idade == 4L & idade >= 60L) | unidade_idade == 5L) |>
@@ -79,12 +82,20 @@ executar <- function() {
     list(pb = base |> filter(grepl("^25[0-9]{4}$", residencia)) |>
            count(residencia, atendimento, hospital, sexo, faixa,
                  icsap, femur = grepl("^S72", toupper(trimws(cid))), name = "n"),
+         # Fratura de fêmur (S72): operado = procedimento principal cirúrgico (grupo 04.08 osteomuscular ou 04.15 outras
+         # cirurgias, ex.: politraumatizado). O SIH não traz a data da cirurgia; os dias de internação dos operados são a
+         # aproximação possível da espera (no SUS a permanência longa na fratura de fêmur costuma ser pré-operatória).
+         femur = base |> filter(grepl("^25[0-9]{4}$", residencia), grepl("^S72", toupper(trimws(cid)))) |>
+           mutate(operado = grepl("^04(08|15)", proc)) |>
+           group_by(residencia, hospital, faixa, operado) |>
+           summarise(n = n(), dias_ate7 = sum(dias <= 7, na.rm = TRUE), dias = sum(dias, na.rm = TRUE),
+                     obitos = sum(obito, na.rm = TRUE), .groups = "drop"),
          # todas as UFs de residência: ICSAP comparável por UF (mesma lista, mesma idade, mesmo tipo de AIH)
          uf = base |> mutate(uf = substr(residencia, 1, 2)) |> count(uf, faixa, icsap, name = "n"))
   }
   processar_seguro <- function(i) {
-    tryCatch({ r <- processar(i); list(dados = r$pb, uf = r$uf, erro = NA_character_) },
-             error = function(e) list(dados = NULL, uf = NULL, erro = conditionMessage(e)))
+    tryCatch({ r <- processar(i); list(dados = r$pb, uf = r$uf, femur = r$femur, erro = NA_character_) },
+             error = function(e) list(dados = NULL, uf = NULL, femur = NULL, erro = conditionMessage(e)))
   }
   indices <- seq_len(nrow(tarefas))
   partes <- if (.Platform$OS.type == "unix" && abrangencia == "Brasil") {
@@ -158,6 +169,15 @@ executar <- function() {
     saida(validos |> group_by(cod6 = residencia, destino = atendimento) |>
             summarise(internacoes = sum(n), icsap = sum(n[icsap]), femur = sum(n[femur]), .groups = "drop"),
           paste0("sih_rd_fluxo_", ano, ".csv"))
+    # Fratura de fêmur por residência e hospital: internações, operadas, dias de internação dos operados
+    fm <- bind_rows(lapply(partes, "[[", "femur")) |> filter(residencia %in% municipios$cod6) |>
+      group_by(cod6 = residencia, hospital, faixa) |>
+      summarise(internacoes = sum(n), operadas = sum(n[operado]), dias_operadas = sum(dias[operado]),
+                operadas_ate7 = sum(dias_ate7[operado]), obitos = sum(obitos), .groups = "drop")
+    stopifnot(sum(fm$internacoes) == sum(validos$n[validos$femur]))   # mesma contagem do fêmur já conferido com o TabNet
+    cat("Fêmur", ano, ": internações", sum(fm$internacoes), "| operadas", sum(fm$operadas),
+        "| média de dias dos operados", round(sum(fm$dias_operadas) / max(1, sum(fm$operadas)), 1), "\n")
+    saida(fm, paste0("sih_rd_femur_", ano, ".csv"))
   }
 }
 if (sys.nframe() == 0L) executar()
