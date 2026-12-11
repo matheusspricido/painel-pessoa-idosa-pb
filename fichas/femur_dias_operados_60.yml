@@ -38,3 +38,4 @@ referencia:
 rotulo_razao:
   - "Dias de internação somados"
   - "em {den} internações com cirurgia"
+  - "{den} operadas"

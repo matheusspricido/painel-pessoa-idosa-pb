@@ -1148,7 +1148,7 @@ server <- function(input, output, session) {
       tags$td(class = "cmp-v",
         div(class = "cmp-num", style = "white-space:nowrap", fmt_v(x$valor, u)),
         if (!is.na(x$numerador)) div(class = "cmp-n", if (!is.null(catalogo[[id]]$rotulo_contagem) && u != "%") paste(fmt_n(x$numerador), "casos")
-                                                     else if (!is.null(catalogo[[id]]$rotulo_razao)) paste(fmt_n(round(x$denominador)), "operadas")
+                                                     else if (length(catalogo[[id]]$rotulo_razao) >= 3) sub("{num}", fmt_n(x$numerador), sub("{den}", fmt_n(round(x$denominador)), catalogo[[id]]$rotulo_razao[3], fixed = TRUE), fixed = TRUE)
                                                      else paste0(fmt_n(x$numerador), " de ", fmt_n(round(x$denominador)))),
         if (!is.na(x$posicao)) div(class = "cmp-n", pos_txt(x$posicao, x$empate, x$n_mun)),
         if (!is.na(x$funil)) div(class = "cmp-n", span(class = "cmp-dot", style = paste0("background:", cor_cl[[x$funil]])), curto[[x$funil]]),

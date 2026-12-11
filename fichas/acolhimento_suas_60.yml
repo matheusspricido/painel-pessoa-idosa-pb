@@ -1,0 +1,40 @@
+id: acolhimento_suas_60
+bloco: Rede de cuidados e proteção
+ordem: 23
+nome_curto: "Idosos em município com acolhimento do SUAS para idosos"
+recortes: []
+comparacao: posicao
+comparar_porte: true
+requer_arquivo: data-raw/intermediario/extra_suas.csv
+nome: "Proporção de pessoas de 60+ que moram em município com unidade de acolhimento do SUAS para pessoas idosas"
+painel: 3
+tipo: rede
+unidade: "%"
+multiplicador: 100
+fonte_curta: "Censo SUAS 2023; MS"
+versao_formula: "1.0"
+situacao: definitivo
+competencia: "2023"
+o_que_mede: "Parte da população de 60+ que mora em município com pelo menos uma unidade de acolhimento da rede do SUAS (pública ou conveniada) que atende pessoas idosas, segundo o Censo SUAS 2023. Em 2023 a Paraíba tinha 17 dessas unidades, em 12 municípios, com 510 pessoas de 60+ acolhidas."
+formula: "numerador ÷ denominador × multiplicador"
+numerador: "População de 60+ dos municípios com pelo menos uma unidade de acolhimento do SUAS cujo público atendido é pessoas idosas."
+denominador: "População de 60+ (estimativas do Ministério da Saúde 2023)."
+fonte_numerador: "MDS/SNAS, Observatório do Censo SUAS, referência Censo SUAS 2023, aba Unidade de acolhimento, público atendido = Pessoas idosas (consulta em 11/12/2026)."
+fonte_denominador: "Estimativas populacionais do Ministério da Saúde por município, idade e sexo, 2023."
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos numeradores ÷ soma dos denominadores."
+comparacao_texto: "Posição por região de saúde. No município o valor é 0% ou 100%; a leitura útil é por região e macro."
+cuidados:
+  - "Conta só a rede socioassistencial do SUAS (unidades públicas e organizações conveniadas). ILPIs particulares não respondem ao Censo SUAS: este não é o total de ILPIs do estado."
+  - "Ter a unidade no município não quer dizer vaga para todos: uma unidade costuma receber idosos de municípios vizinhos."
+  - "Unidades e pessoas acolhidas de 60+ por município em 2023: João Pessoa 6 unidades (257 pessoas); Belém 1 (48); Guarabira 1 (43); Cabedelo 1 (38); Cajazeiras 1 (26); Picuí 1 (23); Serra Branca 1 (21); Solânea 1 (20); Monteiro 1 (18); São João do Rio do Peixe 1 (11); Campina Grande 1 (3); São Bento 1 (2)."
+  - "Dados lidos no Observatório do Censo SUAS, porque a página de microdados do MDS estava fora do ar em dezembro de 2026; serão trocados pelos microdados quando ela voltar."
+rotulo_razao:
+  - "Pessoas de 60+ em município com unidade"
+  - "de {den} pessoas de 60+ no território"
+  - "{num} de {den}"
+referencia:
+  nivel: "sem_meta"
+  texto: "Não há parâmetro nacional de cobertura de acolhimento para pessoas idosas. A Tipificação Nacional dos Serviços Socioassistenciais (Resolução CNAS nº 109/2009) define o serviço; a RDC Anvisa nº 502/2021 regula o funcionamento das ILPIs."
+  fonte: "Resolução CNAS nº 109/2009"
+  url: "https://bd.camara.leg.br/bd/bitstream/handle/bdcamara/40014/leg_assistencia_social_6ed.pdf?sequence=9"
