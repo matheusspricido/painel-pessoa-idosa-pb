@@ -27,6 +27,6 @@ comparacao_texto: "Funil contra a Paraíba. Sem rótulo de bom ou ruim: depende 
 cuidados: "Só óbitos no hospital (não inclui óbitos após a alta). Uma fratura pode gerar mais de uma AIH (transferência), o que reduz a proporção. Números pequenos por município: leia pela região."
 referencia:
   nivel: "diretriz"
-  texto: "Diretriz brasileira: operar a fratura do colo do fêmur em pessoa de 60+ em até 48 horas (mede o processo, não o óbito; o painel ainda não tem o tempo até a cirurgia). Referência de pesquisa: no Brasil, 2008–2018, o óbito hospitalar foi em média 5,0% (SIH-SUS, 60+). Não é meta."
+  texto: "Diretriz brasileira: operar a fratura do colo do fêmur em pessoa de 60+ em até 48 horas (mede o processo, não o óbito; o SIH não registra a hora da cirurgia: veja os indicadores de proporção operada e dias de internação dos operados). Referência de pesquisa: no Brasil, 2008–2018, o óbito hospitalar foi em média 5,0% (SIH-SUS, 60+). Não é meta."
   fonte: "Ministério da Saúde, Diretrizes Brasileiras para o Tratamento de Fratura do Colo do Fêmur em Idosos (Portaria Conjunta nº 21/2018); Vasconcelos et al., Rev Assoc Med Bras 2020"
   url: "https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2018/fratura-do-colo-do-femur-em-idosos-tratamento-diretrizes-brasileiras.pdf"

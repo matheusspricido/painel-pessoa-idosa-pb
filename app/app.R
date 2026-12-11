@@ -737,6 +737,7 @@ server <- function(input, output, session) {
                         if (nrow(lt)) txt_meta(input$ind, lt$valor, periodo())), collapse = " · "))
     rc <- rot_cont(input$ind, periodo())
     c2 <- if (!is.null(rc)) caixa(if (grepl("vacinad", rc)) "Pessoas vacinadas no período" else "Casos no período", fmt_n(lt$numerador), paste0(rc, nota, if (grepl("ajustada por idade", ficha()$nome)) " · taxa ajustada por idade" else ""))
+          else if (!is.null(ficha()$rotulo_razao)) caixa(ficha()$rotulo_razao[1], fmt_n(lt$numerador), paste0(sub("{den}", fmt_n(lt$denominador), ficha()$rotulo_razao[2], fixed = TRUE), nota))
           else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
     c3 <- if (eh_servico() && ficha()$painel >= 2) caixa("Municípios fora do esperado",
             paste(sum(r$classe == "Muito acima da PB"), "acima ·", sum(r$classe == "Muito abaixo da PB"), "abaixo"), "fora do limite de 99,8% do funil")
@@ -1147,6 +1148,7 @@ server <- function(input, output, session) {
       tags$td(class = "cmp-v",
         div(class = "cmp-num", style = "white-space:nowrap", fmt_v(x$valor, u)),
         if (!is.na(x$numerador)) div(class = "cmp-n", if (!is.null(catalogo[[id]]$rotulo_contagem) && u != "%") paste(fmt_n(x$numerador), "casos")
+                                                     else if (!is.null(catalogo[[id]]$rotulo_razao)) paste(fmt_n(round(x$denominador)), "operadas")
                                                      else paste0(fmt_n(x$numerador), " de ", fmt_n(round(x$denominador)))),
         if (!is.na(x$posicao)) div(class = "cmp-n", pos_txt(x$posicao, x$empate, x$n_mun)),
         if (!is.na(x$funil)) div(class = "cmp-n", span(class = "cmp-dot", style = paste0("background:", cor_cl[[x$funil]])), curto[[x$funil]]),
