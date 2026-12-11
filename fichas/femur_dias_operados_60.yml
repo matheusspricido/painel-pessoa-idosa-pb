@@ -39,3 +39,4 @@ rotulo_razao:
   - "Dias de internação somados"
   - "em {den} internações com cirurgia"
   - "{den} operadas"
+aviso_leitura: "Média de dias de toda a internação de quem foi operado, inclusive depois da cirurgia: não é o tempo até a cirurgia."

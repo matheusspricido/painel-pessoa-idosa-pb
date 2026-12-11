@@ -32,9 +32,9 @@ cuidados:
 rotulo_razao:
   - "Pessoas de 60+ em município com unidade"
   - "de {den} pessoas de 60+ no território"
-  - "{num} de {den}"
 referencia:
   nivel: "sem_meta"
   texto: "Não há parâmetro nacional de cobertura de acolhimento para pessoas idosas. A Tipificação Nacional dos Serviços Socioassistenciais (Resolução CNAS nº 109/2009) define o serviço; a RDC Anvisa nº 502/2021 regula o funcionamento das ILPIs."
   fonte: "Resolução CNAS nº 109/2009"
   url: "https://bd.camara.leg.br/bd/bitstream/handle/bdcamara/40014/leg_assistencia_social_6ed.pdf?sequence=9"
+denominador_curto: "pessoas de 60+ (estimativa MS 2023)"

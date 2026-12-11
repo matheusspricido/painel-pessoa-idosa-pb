@@ -35,3 +35,5 @@ referencia:
   texto: "Diretriz brasileira: a fratura do colo do fêmur em pessoa idosa deve ser tratada com cirurgia, de preferência em até 48 horas. Não há meta numérica para esta proporção."
   fonte: "Ministério da Saúde, Diretrizes Brasileiras para o Tratamento de Fratura do Colo do Fêmur em Idosos (Portaria Conjunta nº 21/2018)"
   url: "https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2018/fratura-do-colo-do-femur-em-idosos-tratamento-diretrizes-brasileiras.pdf"
+denominador_curto: "internações por fratura de fêmur"
+aviso_leitura: "Mede se houve cirurgia na internação, não o tempo até a cirurgia. Transferências entre hospitais geram internação sem cirurgia e baixam o valor. O indicador de operados em até 48 horas depende do registro hospitalar do horário."

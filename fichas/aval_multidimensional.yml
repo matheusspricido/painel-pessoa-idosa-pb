@@ -61,3 +61,5 @@ referencia:
   fonte: "Ministério da Saúde/SAPS, Nota Informativa nº 2/2025-COPID/DGCI/SAPS/MS"
   url: "https://www.gov.br/saude/pt-br/composicao/saps/notas-tecnicas-e-informativas/nota-informativa-no-2-2025-copid-dgci-saps-ms"
   abc: "maior"
+denominador_curto: "pessoas de 60+ (estimativa MS)"
+aviso_leitura: "Municípios com sistema próprio de prontuário podem não enviar o registro: valor abaixo de 1% com rede estruturada indica provável falha de envio, não ausência de cuidado."

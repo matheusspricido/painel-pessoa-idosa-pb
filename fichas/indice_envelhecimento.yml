@@ -27,3 +27,7 @@ cuidados:
 referencia:
   nivel: "contexto"
   texto: "Indicador de contexto demográfico: não existe meta."
+rotulo_razao:
+  - "Idosos e crianças"
+  - "pessoas de 60+ para {den} crianças de 0 a 14 anos"
+  - "{num} idosos para {den} crianças"

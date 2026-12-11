@@ -177,6 +177,7 @@ html.a11y-contraste .grafico,html.a11y-contraste canvas{border:2px solid #fff}
 .card{border-color:var(--pa-linha);box-shadow:none}
 .bslib-sidebar-layout>.sidebar{background:#fff;border-color:var(--pa-linha)}
 @media (max-width:576px){.marca small{display:none}.marca{font-size:.95rem}.marca img{width:30px;height:30px}}
+@media (max-width:400px){.marca{font-size:.82rem!important;gap:6px}.navbar>.container-fluid{padding-left:8px;padding-right:8px}.navbar-brand{margin-right:4px;min-width:0;white-space:normal}}
 .navbar{background:#fff!important;border-bottom:3px solid var(--pa-sol)}
 .navbar .nav-link{font-weight:700}
 .navbar .nav-link.active{color:var(--pa-azul)!important}
@@ -218,7 +219,7 @@ html.a11y-contraste .vg-cab::after{display:none}
   .vg-num{grid-template-columns:1fr 1fr!important}.vg-num b{font-size:1.15rem!important}}
 .vg-bloco{color:var(--pa-tinta);font-size:1.3rem;font-weight:700;margin:28px 0 10px}
 .vg-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.vg-proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.vg-proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px}
 .vg-proj .graf{height:340px;width:100%}
 .vg-proj-fatos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:12px}
 .vg-proj-fatos div{background:#fff;border:1px solid #E7E2D6;border-left:4px solid var(--pa-terra);border-radius:8px;padding:8px 12px}
@@ -235,6 +236,23 @@ html.a11y-contraste .vg-cab::after{display:none}
 .vg-card{background:#fff;border:1px solid var(--pa-linha);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .vg-card .t{font-size:.85rem;color:#55626A;min-height:2.2em}
 .vg-card .v{font-size:1.6rem;font-weight:700;color:var(--pa-tinta);line-height:1.1}
+.vg-card .per,.ab-num .per{display:inline-block;align-self:flex-start;font-size:.72rem;font-weight:600;color:#0E5A7A;background:#E6F0F4;border-radius:999px;padding:1px 8px}
+.vg-card .ler,.ab-num .ler{font-size:.74rem;color:#8A5A12;background:#FFF6E6;border-left:3px solid #F2A541;padding:4px 6px;border-radius:4px}
+@media (min-width:768px){.vg-cab .fontes,.vg-cab .sub{max-width:calc(100% - 170px)}}
+.ab-acoes{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px}
+.ab-acoes .btn{white-space:normal}
+.ab-perguntas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin-bottom:22px}
+.ab-q{background:#fff;border:1px solid var(--pa-linha);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.ab-q h4{font-size:1.02rem;font-weight:700;color:var(--pa-tinta);margin:0}
+.ab-q h4 span{display:block;font-size:.78rem;font-weight:400;color:#55626A;margin-top:2px}
+.ab-num{display:flex;flex-direction:column;gap:3px;border-top:1px solid #EEF1F3;padding-top:10px}
+.ab-num .v{font-size:1.7rem;font-weight:700;color:var(--pa-tinta);line-height:1.1;font-variant-numeric:tabular-nums}
+.ab-num .l{font-size:.86rem;color:#17262E}
+.ab-num .d{font-size:.76rem;color:#55626A}
+.ab-num a{font-size:.78rem}
+.ab-conf{font-size:.8rem;color:#34424A;margin:0;padding-left:1.1em}
+.ab-conf li{margin:4px 0}
+.aviso-mapa{font-size:.78rem;color:#8A5A12;background:#FFF6E6;border-left:3px solid #F2A541;padding:6px 10px;margin:8px 12px 0;border-radius:4px}
 .vg-card .c{font-size:.78rem;color:#55626A}
 .vg-card .r{font-size:.78rem;color:var(--pa-azul)}
 .vg-card .aviso{font-size:.75rem;color:var(--pa-terra)}
@@ -321,6 +339,7 @@ ui <- page_navbar(
           "Barra de posição: o círculo laranja é o território; o traço escuro é a Paraíba; as pontas são o menor e o maior valor entre os 223 municípios.")
       ),
       uiOutput("vg_cabecalho"),
+      uiOutput("vg_abertura"),
       uiOutput("vg_corpo"),
       uiOutput("vg_projecao_texto"),
       div(class = "vg-proj",
@@ -362,7 +381,7 @@ ui <- page_navbar(
              tags$small(class = "text-muted", textOutput("ind_cmp_nota", inline = TRUE)))),
       layout_columns(
         col_widths = breakpoints(sm = 12, lg = c(6, 6)),
-        card(card_header("Valor por município"), full_screen = TRUE, div(id = "mapa", style = "height:440px")),
+        card(card_header("Valor por município"), full_screen = TRUE, uiOutput("aviso_mapa"), div(id = "mapa", style = "height:440px")),
         card(card_header(textOutput("titulo_comp", inline = TRUE)), full_screen = TRUE, div(id = "funil", style = "height:440px"))
       ),
       conditionalPanel(sprintf("['%s'].includes(input.ind)", paste(ids_serie, collapse = "','")),
@@ -391,6 +410,8 @@ ui <- page_navbar(
         uiOutput("cmp_atalho"),
         selectInput("cmp_recorte", "Recorte", c("Total" = "total|total", "Homens" = "sexo|homens", "Mulheres" = "sexo|mulheres")),
         selectInput("cmp_periodo", "Período", c("Mais recente de cada indicador" = "padrao", setNames(anos_cmp, anos_cmp))),
+        conditionalPanel("input.cmp_periodo != 'padrao'",
+          checkboxInput("cmp_so_ano", "Só indicadores do ano selecionado", FALSE)),
         selectInput("cmp_ind", "Indicador do gráfico", escolhas, selected = "mort_60"),
         checkboxInput("cmp_br", "Mostrar Nordeste e Brasil (só com a mesma definição)", TRUE),
         downloadButton("cmp_baixar", "Baixar a tabela (CSV)", class = "btn-sm btn-outline-primary no-print"),
@@ -1163,8 +1184,14 @@ server <- function(input, output, session) {
         if (!is.null(meta_de(id)) && x$nivel != "ref") { tm <- txt_meta(id, x$valor, per_cmp(todos()[[id]]))
           div(class = "cmp-n", style = paste0("font-weight:600;color:", if (grepl("^atingiu", tm)) "#2E7D5B" else if (grepl("abaixo|não atingiu", tm)) "var(--pa-terra)" else "#55626A"), tm) })
     }
+    so_ano <- isTRUE(input$cmp_so_ano) && !identical(input$cmp_periodo, "padrao")
+    no_ano <- function(id) { if (catalogo[[id]]$tipo == "censo") return(input$cmp_periodo == "2022")
+      b <- todos()[[id]]; if (!tem_anual(b)) return(identical(b$periodo[1], input$cmp_periodo))
+      pr <- per_cmp(b); !is.na(pr) && is.null(nota_per(id)) && substr(pr, 1, 4) == input$cmp_periodo }
     corpo <- lapply(blocos, function(bl) {
       ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
+      if (so_ano) ids <- ids[vapply(ids, no_ano, logical(1))]
+      if (!length(ids)) return(NULL)
       tagList(tags$tr(class = "cmp-bloco", tags$td(colspan = length(cols) + 1, bl)),
         lapply(ids, function(id) tags$tr(
           tags$td(class = "cmp-ind", tags$a(href = "#", onclick = sprintf("Shiny.setInputValue('cmp_ind_click','%s',{priority:'event'});return false;", id),
@@ -1175,6 +1202,9 @@ server <- function(input, output, session) {
                   div(class = "cmp-n", style = "color:#8A949A", nivel_ref[[catalogo[[id]]$referencia$nivel]])),
           lapply(cols, function(nm) celula(id, nm)))))
     })
+    if (so_ano && all(vapply(corpo, is.null, logical(1))))
+      return(tags$p(class = "text-muted my-3", role = "status", paste0("Nenhum indicador tem dado exatamente de ", input$cmp_periodo,
+        ". Desmarque \"Só indicadores do ano selecionado\" para ver cada indicador no período mais próximo.")))
     div(class = "cmp-wrap", tags$table(class = "cmp-tab",
       tags$thead(tags$tr(tags$th("Indicador"), lapply(cols, function(nm) tags$th(nm, if (nm %in% refs) div(class = "cmp-n", "mesma definição"))))),
       tags$tbody(corpo)),
@@ -1271,6 +1301,62 @@ server <- function(input, output, session) {
             div(class = "vg-pos-leg", span(fmt_v(lo, unid(id))), span(fmt_v(hi, unid(id)))))
   }
 
+  per_card <- function(id, l) if (catalogo[[id]]$tipo == "censo") "Censo 2022" else l$periodo[1]
+  txt_contagem <- function(id, l) { f <- catalogo[[id]]
+    if (!is.null(f$rotulo_contagem) && unid(id) != "%") return(paste(fmt_n(l$numerador), f$rotulo_contagem))
+    if (!is.null(f$denominador_curto)) return(paste0(fmt_n(l$numerador), " de ", fmt_n(round(l$denominador)), " ", f$denominador_curto))
+    if (length(f$rotulo_razao) >= 3) return(sub("{num}", fmt_n(l$numerador), sub("{den}", fmt_n(round(l$denominador)), f$rotulo_razao[3], fixed = TRUE), fixed = TRUE))
+    paste0(fmt_n(l$numerador), " de ", fmt_n(round(l$denominador))) }
+  link_ind <- function(id, txt = "Ver o indicador →")
+    tags$a(href = "#", class = "no-print", onclick = sprintf("Shiny.setInputValue('ir_ind','%s',{priority:'event'});return false;", id), txt)
+  output$vg_abertura <- renderUI({
+    t <- vg(); i <- t$info
+    num_ind <- function(id, rotulo) { l <- pega(id, t$nivel, t$cod); if (!nrow(l) || is.na(l$valor)) return(NULL)
+      div(class = "ab-num", span(class = "per", per_card(id, l)), div(class = "v", fmt_v(l$valor, unid(id))),
+          div(class = "l", rotulo), div(class = "d", txt_contagem(id, l)),
+          if (!is.null(catalogo[[id]]$aviso_leitura) && id != "aval_multidimensional") div(class = "ler", catalogo[[id]]$aviso_leitura),
+          if (id == "aval_multidimensional" && t$nivel == "municipio" && l$valor < 1) div(class = "ler", catalogo[[id]]$aviso_leitura),
+          link_ind(id)) }
+    p30 <- pj[pj$ano == 2030, ]
+    proj30 <- div(class = "ab-num", span(class = "per", "Projeção para 2030"),
+      div(class = "v", paste0(fv(p30$pct_60), "%")),
+      div(class = "l", paste0("da população da Paraíba terá 60 anos ou mais em 2030", if (t$nivel != "uf") " (o IBGE não projeta por município)")),
+      div(class = "d", paste0(fmt_n(p30$pop_60), " pessoas de 60+, das quais ", fmt_n(p30$pop_80), " com 80+, em ", fmt_n(p30$pop_total),
+                              " habitantes. IBGE, Projeções da População, Revisão 2024 (1º de julho).")))
+    # o que confirmar antes de citar, conforme o território
+    mac <- if (t$nivel == "uf") ger_macro$macro else if (t$nivel == "macro") sub("^M", "", t$cod) else i$macro
+    gz <- ger_macro[ger_macro$macro %in% mac & ger_macro$geriatras == 0, ]
+    cnes <- jsonlite::fromJSON("dados/competencias_p3.json")$cnes
+    av <- pega("aval_multidimensional", t$nivel, t$cod)
+    conf <- c(
+      if (nrow(gz)) paste0("Geriatria: 0 vínculos de médico geriatra registrados no CNES (", cnes, ") na Macro ", paste(gz$macro, collapse = ", "),
+                           ". Registro no CNES não é toda a oferta: confirmar com a regulação."),
+      "Violência: a taxa é de notificações registradas; diferenças na capacidade de detectar e notificar afetam a comparação entre municípios.",
+      "Fratura de fêmur: o painel mostra internações com cirurgia e dias de internação dos operados; o percentual operado em até 48 horas depende do registro hospitalar do horário.",
+      if (t$nivel == "municipio" && nrow(av) && !is.na(av$valor) && av$valor < 1) "Avaliação multidimensional abaixo de 1%: provável falha de envio do registro (sistema próprio), não ausência de cuidado.")
+    tagList(
+      div(class = "ab-acoes no-print",
+        tags$button(type = "button", class = "btn btn-primary btn-sm", onclick = "var s=document.getElementById('vg_terr');if(s&&s.selectize){s.selectize.clear(true);s.selectize.focus();}",
+                    icon("magnifying-glass"), " Buscar município"),
+        tags$button(type = "button", class = "btn btn-outline-primary btn-sm", onclick = "Shiny.setInputValue('vg_comparar',Date.now(),{priority:'event'})",
+                    icon("table-columns"), " Comparar territórios"),
+        tags$button(type = "button", class = "btn btn-outline-secondary btn-sm", onclick = "Shiny.setInputValue('ir_fontes',Date.now(),{priority:'event'})",
+                    icon("book-open"), " Ver fontes")),
+      div(class = "ab-perguntas",
+        div(class = "ab-q", tags$h4("Quem está envelhecendo?", span("População de 60+ hoje e a projeção do IBGE")),
+            num_ind("pct_60", "da população tem 60 anos ou mais"), proj30),
+        div(class = "ab-q", tags$h4("Como o cuidado está chegando?", span("Atenção Primária e internações")),
+            num_ind("aval_multidimensional", "das pessoas de 60+ têm avaliação multidimensional registrada na APS"),
+            num_ind("intern_60", "internações SUS por 1.000 pessoas de 60+ por ano (ajustada por idade)")),
+        div(class = "ab-q", tags$h4("Onde investigar lacunas?", span("Acesso regional, rede de proteção e o que confirmar")),
+            num_ind("interna_na_regiao_60", "das internações de idosos ocorreram na própria região de saúde"),
+            num_ind("acolhimento_suas_60", "dos idosos moram em município com unidade de acolhimento do SUAS para idosos"),
+            div(class = "ab-num", span(class = "per", "Antes de citar"), tags$ul(class = "ab-conf", lapply(conf, tags$li))))),
+      div(class = "vg-bloco", "Todos os indicadores do território"))
+  })
+  observeEvent(input$ir_fontes, nav_select("abas", "citar"))
+  output$aviso_mapa <- renderUI({ a <- catalogo[[input$ind]]$aviso_leitura; if (is.null(a)) NULL else div(class = "aviso-mapa", a) })
+
   output$vg_cabecalho <- renderUI({
     t <- vg(); i <- t$info
     p60 <- pega("pct_60", t$nivel, t$cod); hm <- pega("pct_60", t$nivel, t$cod, "sexo", "homens"); mu <- pega("pct_60", t$nivel, t$cod, "sexo", "mulheres")
@@ -1282,8 +1368,7 @@ server <- function(input, output, session) {
     div(class = "vg-cab",
       div(class = "onde", hier),
       tags$h3(t$nome),
-      div(class = "frase", "Aqui vivem ", tags$b(fmt_n(p60$numerador)), " pessoas com 60 anos ou mais, ", tags$b(fmt_v(p60$valor)), " da população."),
-      div(class = "sub", paste0("População total ", fmt_n(i$pop_total), ". Entre os idosos, ",
+      div(class = "sub", paste0("População total ", fmt_n(i$pop_total), " (Censo 2022). Entre os idosos, ",
                                 formatC(hm$numerador / mu$numerador * 100, format = "f", digits = 1, decimal.mark = ","),
                                 " homens para cada 100 mulheres.")),
       div(class = "fontes", "Fontes: IBGE, Censo 2022; SIAPS; SI-PNI/RNDS (vacinação); SIM, SIH-SUS, SINAN e CNES (DATASUS); estimativas populacionais do Ministério da Saúde. Censo, SIM e SIH definitivos; Atenção Primária preliminar."))
@@ -1329,9 +1414,10 @@ server <- function(input, output, session) {
       }
       div(class = "vg-card",
         div(class = "t", f$nome_curto),
+        span(class = "per", per_card(id, l)),
         div(class = "v", fmt_v(l$valor, u)),
-        div(class = "c", if (!is.null(f$rotulo_contagem)) paste(fmt_n(l$numerador), f$rotulo_contagem)
-                         else paste0(fmt_n(l$numerador), " de ", fmt_n(l$denominador))),
+        div(class = "c", txt_contagem(id, l)),
+        if (!is.null(f$aviso_leitura)) div(class = "ler", f$aviso_leitura),
         if (length(comp)) div(class = "c", paste(comp, collapse = " · ")),
         if (!is.null(pares) && !grepl("^interna_n", id)) div(class = "c", pares),
         if (grepl("^interna_n", id)) div(class = "c", style = "color:var(--pa-terra)", "Fluxo, não desempenho: depende de haver hospital no município ou na região."),
@@ -1343,7 +1429,7 @@ server <- function(input, output, session) {
         extra,
         if (length(aviso)) div(class = "aviso", paste("⚠", paste(aviso, collapse = "; "))),
         barra_pos(id, l$valor),
-        div(class = "c", paste0(if (f$tipo == "censo") "Censo 2022" else sub(" \\(ano civil;.*\\)$", " (ano civil)", f$competencia), " · ", fonte_curta(id), " · ", f$situacao)),
+        div(class = "c", paste0("Fonte: ", fonte_curta(id), " · ", f$situacao)),
         tags$a(href = "#", class = "no-print", onclick = sprintf("Shiny.setInputValue('ir_ind','%s',{priority:'event'});return false;", id),
                "Ver o indicador completo →"))
     }
