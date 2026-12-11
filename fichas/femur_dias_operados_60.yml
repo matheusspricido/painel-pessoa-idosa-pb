@@ -1,0 +1,37 @@
+id: femur_dias_operados_60
+bloco: Internações e mortalidade
+ordem: 18
+nome_curto: "Fratura de fêmur: dias de internação dos operados"
+recortes: []
+comparacao: posicao
+comparar_porte: true
+requer_arquivo: data-raw/referencia/sih_rd_femur_2025.csv
+nome: "Média de dias de internação das pessoas com 60 anos ou mais operadas por fratura de fêmur no SUS"
+painel: 2
+tipo: media
+unidade: "dias"
+multiplicador: 1
+fonte_curta: "SIH-SUS (microdados)"
+eixo_x: "Internações com cirurgia"
+versao_formula: "1.0"
+situacao: definitivo
+competencia: "2023–2025 (ano de processamento)"
+o_que_mede: "Quantos dias, em média, o idoso operado por fratura de fêmur ficou internado. É a aproximação possível do tempo até a cirurgia: o SIH não registra a data da cirurgia, e no SUS a internação longa nessa fratura costuma ser espera antes da operação."
+formula: "soma dos dias de internação das AIHs com cirurgia ÷ número de AIHs com cirurgia"
+numerador: "Dias de permanência (DIAS_PERM) das AIHs de residentes 60+ com diagnóstico principal S72 e procedimento principal cirúrgico (grupos 04.08 ou 04.15), jan/2023 a dez/2025."
+denominador: "Número dessas AIHs com cirurgia."
+fonte_numerador: "SIH-SUS/DATASUS, arquivos RD (AIH reduzida): DIAS_PERM, DIAG_PRINC, PROC_REA."
+fonte_denominador: "Mesma fonte e seleção."
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma dos dias ÷ soma das internações com cirurgia (média ponderada)."
+comparacao_texto: "Posição dos municípios e das regiões, sem funil (é uma média, não uma proporção). Sem rótulo de bom ou ruim."
+cuidados:
+  - "Não é o tempo até a cirurgia: inclui os dias depois da operação (em geral 3 a 5). Uma média de 7 dias é compatível com cirurgia em até 48 horas; médias bem acima sugerem espera."
+  - "Conta só a AIH em que a cirurgia foi feita: os dias passados em outro hospital antes da transferência não entram."
+  - "Média sensível a poucos casos muito longos (complicações). Município com menos de 20 operações: leia pela região."
+  - "O tempo real até a cirurgia depende de dados dos hospitais (data e hora da operação), pedidos pela SES."
+referencia:
+  nivel: "diretriz"
+  texto: "Diretriz brasileira: operar a fratura do colo do fêmur em pessoa idosa em até 48 horas. O painel ainda não mede esse tempo diretamente; esta média é uma aproximação."
+  fonte: "Ministério da Saúde, Diretrizes Brasileiras para o Tratamento de Fratura do Colo do Fêmur em Idosos (Portaria Conjunta nº 21/2018)"
+  url: "https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2018/fratura-do-colo-do-femur-em-idosos-tratamento-diretrizes-brasileiras.pdf"

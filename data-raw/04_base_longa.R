@@ -141,7 +141,7 @@ if (nrow(sem_den)) { cat("Recortes sem denominador (valor não se aplica):\n"); 
 # Proporções do Censo nunca passam de 100%; nos indicadores de serviço isso pode ocorrer porque o
 # denominador é o Censo 2022 (população de 2022 contra registros de 2025–26) — fica sinalizado, não é erro.
 tipo_ind <- sapply(mun$indicador, function(i) fichas[[i]]$tipo)
-stopifnot(all(mun$numerador <= mun$denominador | mun$indicador == "indice_envelhecimento" | mun$denominador == 0 | tipo_ind %in% c("servico", "protecao")))
+stopifnot(all(mun$numerador <= mun$denominador | mun$indicador == "indice_envelhecimento" | mun$denominador == 0 | tipo_ind %in% c("servico", "protecao", "media")))
 acima <- mun |> filter(numerador > denominador, tipo_ind == "servico")
 if (nrow(acima)) { cat("Serviço acima de 100% (denominador Censo 2022 desatualizado):\n"); print(as.data.frame(acima)) }
 

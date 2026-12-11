@@ -95,6 +95,24 @@ fluxo_linhas <- function() {
             t |> transmute(indicador = "interna_na_regiao_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = r, denominador = d))
 }
 
+# Fratura de fêmur (microdados RD): proporção operada e dias de internação dos operados (aproximação da espera;
+# o SIH não traz a data da cirurgia). Também grava o resumo por hospital para o quadro "Onde operam".
+arq_fm <- paste0(REF, "sih_rd_femur_", JAN_SIH, ".csv")
+femur_linhas <- function() {
+  if (!all(file.exists(arq_fm))) { cat("Fêmur (cirurgia): aguardando a extração dos microdados.\n"); return(NULL) }
+  f <- bind_rows(lapply(arq_fm, read.csv, colClasses = c(cod6 = "character", hospital = "character"))) |> filter(cod6 %in% mestra$cod6)
+  tot_rd <- sum(bind_rows(lapply(arq_rd, read.csv, colClasses = c(cod6 = "character"))) |> filter(cod6 %in% mestra$cod6) |> pull(femur))
+  cat("Fêmur: internações", sum(f$internacoes), "| base agregada", tot_rd, "| operadas", sum(f$operadas),
+      "| média de dias dos operados", round(sum(f$dias_operadas) / sum(f$operadas), 1), "\n")
+  stopifnot(sum(f$internacoes) == tot_rd, all(f$operadas <= f$internacoes))
+  hosp <- f |> group_by(hospital) |> summarise(internacoes = sum(internacoes), operadas = sum(operadas),
+                                               dias_operadas = sum(dias_operadas), operadas_ate7 = sum(operadas_ate7), .groups = "drop")
+  write.csv(hosp, "app/dados/femur_hospital.csv", row.names = FALSE)
+  t <- f |> group_by(cod6) |> summarise(i = sum(internacoes), o = sum(operadas), d = sum(dias_operadas), .groups = "drop")
+  bind_rows(t |> transmute(indicador = "femur_operados_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = o, denominador = i),
+            t |> transmute(indicador = "femur_dias_operados_60", cod6, recorte_tipo = "total", recorte_valor = "total", numerador = d, denominador = o))
+}
+
 P <- bind_rows(
   ajustada("mort_60", ev_sim("todos"), py(JAN_SIM)),
   ajustada("mort_quedas_60", ev_sim("quedas"), py(JAN_SIM)),
@@ -105,6 +123,7 @@ P <- bind_rows(
   # óbito hospitalar por fratura de fêmur: óbitos ÷ internações (mesma AIH), sem ajuste
   icsap_linhas(),
   fluxo_linhas(),
+  femur_linhas(),
   proporcao("letalidade_femur_60", lc("femur_obitos") |> filter(cod6 %in% mestra$cod6) |> transmute(cod6, sexo, faixa, o = obitos),
             ev_sih("femur"))
 ) |> left_join(mestra[, c("cod6", "cod7")], by = "cod6") |> select(-cod6) |> relocate(cod7, .after = indicador)

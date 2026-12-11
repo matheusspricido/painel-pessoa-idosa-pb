@@ -1,0 +1,37 @@
+id: femur_operados_60
+bloco: Internações e mortalidade
+ordem: 17
+nome_curto: "Fratura de fêmur: internações com cirurgia"
+recortes: []
+comparacao: funil
+comparar_porte: true
+requer_arquivo: data-raw/referencia/sih_rd_femur_2025.csv
+nome: "Proporção das internações SUS por fratura de fêmur de pessoas com 60 anos ou mais em que a cirurgia foi o procedimento principal"
+painel: 2
+tipo: servico
+unidade: "%"
+multiplicador: 100
+fonte_curta: "SIH-SUS (microdados)"
+eixo_x: "Internações por fratura de fêmur"
+versao_formula: "1.0"
+situacao: definitivo
+competencia: "2023–2025 (ano de processamento)"
+rotulo_contagem: "internações com cirurgia"
+o_que_mede: "Entre as internações SUS de idosos por fratura de fêmur, quantas tiveram a cirurgia (osteossíntese ou artroplastia) como procedimento principal. Quase toda fratura de fêmur no idoso deve ser operada; proporção baixa sugere internação só clínica, transferência antes da cirurgia ou falta de acesso ao centro cirúrgico."
+formula: "internações por fratura de fêmur com procedimento principal cirúrgico ÷ internações por fratura de fêmur × 100"
+numerador: "AIHs de residentes 60+ com diagnóstico principal S72 (fratura do fêmur) e procedimento realizado do grupo 04.08 (cirurgia do sistema osteomuscular) ou 04.15 (outras cirurgias, ex.: politraumatizado), jan/2023 a dez/2025."
+denominador: "AIHs de residentes 60+ com diagnóstico principal S72 no mesmo período (as mesmas do indicador de internações por fratura de fêmur)."
+fonte_numerador: "SIH-SUS/DATASUS, arquivos RD (AIH reduzida) lidos no GitHub Actions: DIAG_PRINC, PROC_REA, IDENT = 1 (AIH normal), residência na PB."
+fonte_denominador: "Mesma fonte e seleção."
+recortes_permitidos: [município, região de saúde, macrorregião, Paraíba]
+agregacao: "Soma das internações com cirurgia ÷ soma das internações."
+comparacao_texto: "Funil contra a Paraíba. Sem rótulo de bom ou ruim: a fratura do colo do fêmur tem indicação cirúrgica quase sempre, mas transferências entre hospitais geram AIHs sem cirurgia."
+cuidados:
+  - "Uma fratura pode gerar duas AIHs: uma no hospital que recebe (sem cirurgia) e outra no que opera. Por isso o indicador fica abaixo de 100% mesmo com todos operados; municípios que transferem muito aparecem mais baixos."
+  - "Inclui todas as fraturas do fêmur (S72), não só as do colo."
+  - "Números pequenos por município: leia pela região."
+referencia:
+  nivel: "diretriz"
+  texto: "Diretriz brasileira: a fratura do colo do fêmur em pessoa idosa deve ser tratada com cirurgia, de preferência em até 48 horas. Não há meta numérica para esta proporção."
+  fonte: "Ministério da Saúde, Diretrizes Brasileiras para o Tratamento de Fratura do Colo do Fêmur em Idosos (Portaria Conjunta nº 21/2018)"
+  url: "https://www.gov.br/saude/pt-br/assuntos/pcdt/arquivos/2018/fratura-do-colo-do-femur-em-idosos-tratamento-diretrizes-brasileiras.pdf"
