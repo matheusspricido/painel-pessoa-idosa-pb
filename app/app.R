@@ -252,6 +252,7 @@ html.a11y-contraste .vg-cab::after{display:none}
 .ab-num a{font-size:.78rem}
 .ab-conf{font-size:.8rem;color:#34424A;margin:0;padding-left:1.1em}
 .ab-conf li{margin:4px 0}
+.ab-parecidos{font-size:.84rem;background:#fff;border:1px solid var(--pa-linha);border-radius:10px;padding:8px 12px;margin:-6px 0 16px}
 .aviso-mapa{font-size:.78rem;color:#8A5A12;background:#FFF6E6;border-left:3px solid #F2A541;padding:6px 10px;margin:8px 12px 0;border-radius:4px}
 .vg-card .c{font-size:.78rem;color:#55626A}
 .vg-card .r{font-size:.78rem;color:var(--pa-azul)}
@@ -476,7 +477,7 @@ ui <- page_navbar(
     )
   ),
   nav_panel(
-    "Sobre",
+    "Sobre", value = "sobre",
     card(
       h4("Sobre o painel", style = "color:#0E5A7A"),
       p("Paraíba Amiga da Pessoa Idosa é um painel público para a gestão estadual e municipal acompanhar a situação da ",
@@ -496,6 +497,7 @@ ui <- page_navbar(
         tags$li("Período: cada indicador abre na janela mais recente; SIM, SIH e SINAN também podem ser vistos ano a ano (2015–2025), sempre com o denominador do próprio ano. Em município pequeno, prefira a média móvel de 3 anos."),
         tags$li("Referência: cada indicador diz se existe meta oficial, diretriz, meta histórica ou nenhuma meta, com a fonte. Onde a direção é clara e o método se aplica, o painel mostra o valor alcançável na PB (método ABC): o que os municípios com melhor resultado já atingem. É referência, não meta.")
       ),
+      uiOutput("sobre_atualizacao"),
       p(tags$small("Código aberto: ", tags$a(href = "https://github.com/matheusspricido/painel-pessoa-idosa-pb", target = "_blank",
                                             "github.com/matheusspricido/painel-pessoa-idosa-pb"),
                    ". Dados e textos do painel: licença CC BY 4.0 (cite a fonte). Gráficos: Apache ECharts (licença Apache 2.0). Malha municipal: IBGE."))
@@ -519,7 +521,7 @@ server <- function(input, output, session) {
       periodo_pendente(pp) }
     if (!is.null(q$recorte)) recorte_pendente(list(ind = if (is.null(q$ind)) "pct_60" else q$ind, rec = q$recorte))
     if (!is.null(q$terr) && q$terr %in% unlist(escolhas_terr)) updateSelectInput(session, "vg_terr", selected = q$terr)
-    if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores", "comparar", "citar")) nav_select("abas", q$aba)
+    if (!is.null(q$aba) && q$aba %in% c("visao", "indicadores", "comparar", "citar", "sobre")) nav_select("abas", q$aba)
     if (identical(q$aba, "comparar")) {
       if (!is.null(q$cmp)) { v <- intersect(strsplit(q$cmp, ",", fixed = TRUE)[[1]], unlist(escolhas_terr)); if (length(v)) updateSelectizeInput(session, "cmp_terr", selected = head(v, 5)) }
       if (!is.null(q$ind) && q$ind %in% names(catalogo)) updateSelectInput(session, "cmp_ind", selected = q$ind)
@@ -1301,7 +1303,7 @@ server <- function(input, output, session) {
             div(class = "vg-pos-leg", span(fmt_v(lo, unid(id))), span(fmt_v(hi, unid(id)))))
   }
 
-  per_card <- function(id, l) if (catalogo[[id]]$tipo == "censo") "Censo 2022" else l$periodo[1]
+  per_card <- function(id, l) if (catalogo[[id]]$tipo == "censo") "Censo 2022" else as.character(l$periodo[1])
   txt_contagem <- function(id, l) { f <- catalogo[[id]]
     if (!is.null(f$rotulo_contagem) && unid(id) != "%") return(paste(fmt_n(l$numerador), f$rotulo_contagem))
     if (!is.null(f$denominador_curto)) return(paste0(fmt_n(l$numerador), " de ", fmt_n(round(l$denominador)), " ", f$denominador_curto))
@@ -1340,8 +1342,10 @@ server <- function(input, output, session) {
                     icon("magnifying-glass"), " Buscar município"),
         tags$button(type = "button", class = "btn btn-outline-primary btn-sm", onclick = "Shiny.setInputValue('vg_comparar',Date.now(),{priority:'event'})",
                     icon("table-columns"), " Comparar territórios"),
+        downloadButton("baixar_ficha", "Baixar ficha deste território", class = "btn-outline-primary btn-sm", icon = icon("file-arrow-down")),
         tags$button(type = "button", class = "btn btn-outline-secondary btn-sm", onclick = "Shiny.setInputValue('ir_fontes',Date.now(),{priority:'event'})",
                     icon("book-open"), " Ver fontes")),
+      ui_parecidos(t),
       div(class = "ab-perguntas",
         div(class = "ab-q", tags$h4("Quem está envelhecendo?", span("População de 60+ hoje e a projeção do IBGE")),
             num_ind("pct_60", "da população tem 60 anos ou mais"), proj30),
@@ -1350,11 +1354,111 @@ server <- function(input, output, session) {
             num_ind("intern_60", "internações SUS por 1.000 pessoas de 60+ por ano (ajustada por idade)")),
         div(class = "ab-q", tags$h4("Onde investigar lacunas?", span("Acesso regional, rede de proteção e o que confirmar")),
             num_ind("interna_na_regiao_60", "das internações de idosos ocorreram na própria região de saúde"),
-            num_ind("acolhimento_suas_60", "dos idosos moram em município com unidade de acolhimento do SUAS para idosos"),
+            if (t$nivel == "municipio") {
+              tem <- !is.null(suas_municipios) && t$cod %in% suas_municipios$cod7
+              n_u <- if (tem) suas_municipios$unidades[suas_municipios$cod7 == t$cod] else 0
+              rg <- pega("acolhimento_suas_60", "regiao", sprintf("R%02d", i$regiao_saude))
+              div(class = "ab-num", span(class = "per", "Censo SUAS 2023"),
+                  div(class = "v", if (tem) paste(n_u, if (n_u == 1) "unidade" else "unidades") else "Nenhuma unidade"),
+                  div(class = "l", "de acolhimento do SUAS para pessoas idosas no município"),
+                  div(class = "d", if (isTRUE(rg$valor == 0)) paste0("Nenhum município da ", i$regiao_saude_nome, " tem unidade.") else
+                    paste0("Na ", i$regiao_saude_nome, ", ", fmt_v(rg$valor, "%"), " dos idosos moram em município com unidade.")),
+                  link_ind("acolhimento_suas_60"))
+            } else num_ind("acolhimento_suas_60", "dos idosos moram em município com unidade de acolhimento do SUAS para idosos"),
             div(class = "ab-num", span(class = "per", "Antes de citar"), tags$ul(class = "ab-conf", lapply(conf, tags$li))))),
       div(class = "vg-bloco", "Todos os indicadores do território"))
   })
   observeEvent(input$ir_fontes, nav_select("abas", "citar"))
+
+  # ---- Municípios parecidos: mesmo porte, perfil etário e rural mais próximos (Censo 2022) ----
+  parecidos <- function(cod, k = 4) {
+    i <- terr[terr$nivel == "municipio" & terr$cod == cod, ][1, ]
+    v <- function(id) { b <- todos()[[id]]; b <- b[b$periodo == b$periodo[1] & b$nivel == "municipio" & b$recorte_tipo == "total", ]
+      setNames(b$valor, b$cod) }
+    cand <- muni$cod[muni$porte == i$porte & muni$cod != cod]
+    x60 <- v("pct_60"); x80 <- v("pct_80_idosos"); xr <- v("pct_rural_60")
+    z <- function(x) (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
+    Z <- cbind(z(x60), z(x80), z(xr)); rownames(Z) <- names(x60)
+    d <- sqrt(rowSums((Z[cand, , drop = FALSE] - matrix(Z[cod, ], length(cand), 3, byrow = TRUE))^2))
+    names(sort(d))[seq_len(min(k, length(d)))]
+  }
+  ui_parecidos <- function(t) {
+    if (t$nivel != "municipio") return(NULL)
+    pc <- parecidos(t$cod); nm <- muni$nome[match(pc, muni$cod)]
+    div(class = "ab-parecidos no-print",
+      tags$b("Municípios parecidos: "), paste0(paste(nm, collapse = ", "), ". "),
+      tags$span(class = "text-muted", paste0("Mesmo porte (", t$info$porte, ") e perfil mais próximo em idosos, 80+ e zona rural (Censo 2022). ")),
+      tags$a(href = "#", onclick = "Shiny.setInputValue('cmp_parecidos',Date.now(),{priority:'event'});return false;", "Comparar com eles →"))
+  }
+  observeEvent(input$cmp_parecidos, {
+    t <- vg(); if (t$nivel != "municipio") return()
+    updateSelectizeInput(session, "cmp_terr", selected = c(paste0("municipio:", t$cod), paste0("municipio:", parecidos(t$cod))))
+    nav_select("abas", "comparar")
+  })
+
+  # ---- Ficha do território (HTML para imprimir ou salvar em PDF) ----
+  output$baixar_ficha <- downloadHandler(
+    filename = function() paste0("ficha_", gsub("[^a-z0-9]+", "_", tolower(iconv(vg()$nome, to = "ASCII//TRANSLIT"))), ".html"),
+    content = function(file) {
+      t <- vg(); i <- t$info
+      esc <- function(x) htmltools::htmlEscape(as.character(x))
+      ref_niv <- if (t$nivel == "municipio") c("regiao", sprintf("R%02d", i$regiao_saude), "Região") else
+                 if (t$nivel == "regiao") c("macro", paste0("M", i$macro), "Macro") else NULL
+      linhas <- unlist(lapply(blocos, function(bl) {
+        ids <- names(catalogo)[sapply(catalogo, `[[`, "bloco") == bl]
+        rr <- unlist(lapply(ids, function(id) {
+          l <- pega(id, t$nivel, t$cod); if (!nrow(l)) return(NULL); u <- unid(id); f <- catalogo[[id]]
+          rv <- if (!is.null(ref_niv)) { r <- pega(id, ref_niv[1], ref_niv[2]); if (nrow(r)) fmt_v(r$valor, u) else "–" } else NULL
+          pb <- if (t$nivel != "uf") fmt_v(pega(id, "uf", "25")$valor, u) else NULL
+          sprintf("<tr><td>%s%s</td><td class='n'>%s</td>%s%s<td>%s</td><td>%s</td><td>%s</td></tr>",
+                  esc(f$nome_curto), if (!is.null(f$aviso_leitura)) paste0("<div class='ler'>", esc(f$aviso_leitura), "</div>") else "",
+                  esc(if (is.na(l$valor)) "–" else fmt_v(l$valor, u)),
+                  if (!is.null(rv)) sprintf("<td class='n'>%s</td>", esc(rv)) else "", if (!is.null(pb)) sprintf("<td class='n'>%s</td>", esc(pb)) else "",
+                  esc(per_card(id, l)), esc(txt_contagem(id, l)), esc(fonte_curta(id)))
+        }))
+        if (is.null(rr)) NULL else c(sprintf("<tr class='bl'><th colspan='%d'>%s</th></tr>", 5 + !is.null(ref_niv) + (t$nivel != "uf"), esc(bl)), rr)
+      }))
+      cab <- paste0("<tr><th>Indicador</th><th>", esc(t$nome), "</th>", if (!is.null(ref_niv)) paste0("<th>", ref_niv[3], "</th>") else "",
+                    if (t$nivel != "uf") "<th>Paraíba</th>" else "", "<th>Período</th><th>Numerador e denominador</th><th>Fonte</th></tr>")
+      hier <- if (t$nivel == "municipio") paste0(i$regiao_saude_nome, " · Macrorregião ", i$macro, " · porte ", i$porte) else
+              if (t$nivel == "regiao") paste0("Macrorregião ", i$macro) else "223 municípios · 16 regiões de saúde · 3 macrorregiões"
+      par <- if (t$nivel == "municipio") paste0("<p><b>Municípios parecidos</b> (mesmo porte e perfil etário e rural mais próximo): ",
+                                                esc(paste(muni$nome[match(parecidos(t$cod), muni$cod)], collapse = ", ")), ".</p>") else ""
+      link <- paste0(URL_PAINEL, "?aba=visao&terr=", utils::URLencode(input$vg_terr, reserved = TRUE))
+      html <- paste0('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha – ', esc(t$nome), '</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;color:#17262E;margin:24px;font-size:12px}
+h1{color:#0E5A7A;font-size:20px;margin:0}h1+p{margin:2px 0 10px;color:#55626A}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #DDE3E6;padding:4px 6px;text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-weight:600}tr.bl th{background:#E6F0F4;color:#0E5A7A;font-size:12px}
+.ler{font-size:10.5px;color:#8A5A12;margin-top:2px}.rod{margin-top:14px;color:#55626A;font-size:10.5px}
+@media print{body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body>
+<h1>Paraíba Amiga da Pessoa Idosa · ', esc(t$nome), '</h1><p>', esc(hier), '</p>', par,
+'<table>', cab, paste(linhas, collapse = ""), '</table>
+<div class="rod"><p><b>Como ler:</b> cada número traz o período e o denominador. Valores de região, macro e Paraíba são a soma dos numeradores dividida pela soma dos denominadores. Nenhum território é rotulado como bom ou ruim sem meta oficial.</p>
+<p>Fonte: SPRICIDO, M. Paraíba Amiga da Pessoa Idosa, versão ', esc(versao$versao), ', dados gerados em ', esc(versao$gerado_em),
+'. Mesmo recorte no painel: <a href="', link, '">', esc(link), '</a>. Licença CC BY 4.0.</p></div></body></html>')
+      writeLines(html, file, useBytes = TRUE)
+    })
+
+  # ---- Sobre: atualização de cada fonte e novidades ----
+  output$sobre_atualizacao <- renderUI({
+    fontes <- vapply(names(catalogo), fonte_curta, "")
+    per <- vapply(names(catalogo), function(id) if (catalogo[[id]]$tipo == "censo") "Censo 2022" else as.character(todos()[[id]]$periodo[1]), "")
+    sit <- vapply(names(catalogo), function(id) as.character(catalogo[[id]]$situacao), "")
+    g <- split(names(catalogo), fontes)
+    nov <- read.csv("dados/novidades.csv", encoding = "UTF-8")
+    tagList(
+      h5("Atualização de cada fonte"),
+      p(class = "small text-muted", paste0("Versão ", versao$versao, ", dados gerados em ", versao$gerado_em,
+        ". A publicação automática roda todo dia 5 e a cada mudança; a coluna mostra o período mais recente que o painel usa.")),
+      div(class = "cmp-wrap", tags$table(class = "table table-sm small",
+        tags$thead(tags$tr(tags$th("Fonte"), tags$th("Período mais recente no painel"), tags$th("Situação"), tags$th("Indicadores"))),
+        tags$tbody(lapply(names(g), function(fn) { ids <- g[[fn]]
+          tags$tr(tags$td(fn), tags$td(paste(unique(per[ids]), collapse = "; ")), tags$td(paste(unique(sit[ids]), collapse = "; ")),
+                  tags$td(paste(vapply(ids, function(id) catalogo[[id]]$nome_curto, ""), collapse = "; "))) })))),
+      h5("O que mudou nas últimas versões"),
+      tags$ul(class = "small", lapply(seq_len(nrow(nov)), function(k) tags$li(tags$b(paste0("v", nov$versao[k], " (", nov$data[k], "): ")), nov$texto[k]))))
+  })
   output$aviso_mapa <- renderUI({ a <- catalogo[[input$ind]]$aviso_leitura; if (is.null(a)) NULL else div(class = "aviso-mapa", a) })
 
   output$vg_cabecalho <- renderUI({
