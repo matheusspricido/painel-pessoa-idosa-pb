@@ -760,7 +760,8 @@ server <- function(input, output, session) {
   output$caixas <- renderUI({
     t <- territorio(); lt <- linha_nivel(t$nivel, t$cod); d <- dados_cls(); r <- d[d$recorte & !is.na(d$valor), ]
     nota <- if (nrow(lt) && lt$nota != "") paste0(" (", lt$nota, ")") else ""
-    c1 <- caixa(paste0(t$nome, if (recorte()$tipo != "total") paste0(" · ", recorte()$rotulo) else ""), fmt_v(lt$valor, u()),
+    c1 <- caixa(paste0(t$nome, if (recorte()$tipo != "total") paste0(" · ", recorte()$rotulo) else "",
+                       " · ", if (ficha()$tipo == "censo") "Censo 2022" else periodo()), fmt_v(lt$valor, u()),
                 paste(c(if (t$nivel != "uf") paste("Paraíba:", fmt_v(pb()$valor, u())) else "valor do estado",
                         if (recorte()$tipo == "total" && periodo() == periodos_ind()[1]) txt_br(input$ind, u()),
                         if (recorte()$tipo == "total" && t$nivel == "uf" && periodo() == periodos_ind()[1]) pos_uf(input$ind),
@@ -768,7 +769,8 @@ server <- function(input, output, session) {
     rc <- rot_cont(input$ind, periodo())
     c2 <- if (!is.null(rc)) caixa(if (grepl("vacinad", rc)) "Pessoas vacinadas no período" else "Casos no período", fmt_n(lt$numerador), paste0(rc, nota, if (grepl("ajustada por idade", ficha()$nome)) " · taxa ajustada por idade" else ""))
           else if (!is.null(ficha()$rotulo_razao)) caixa(ficha()$rotulo_razao[1], fmt_n(lt$numerador), paste0(sub("{den}", fmt_n(lt$denominador), ficha()$rotulo_razao[2], fixed = TRUE), nota))
-          else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(lt$denominador), nota))
+          else caixa("Numerador / denominador", fmt_n(lt$numerador), paste0("de ", fmt_n(round(lt$denominador)),
+                     if (!is.null(ficha()$denominador_curto)) paste0(" ", ficha()$denominador_curto) else "", nota))
     c3 <- if (eh_servico() && ficha()$painel >= 2) caixa("Municípios fora do esperado",
             paste(sum(r$classe == "Muito acima da PB"), "acima ·", sum(r$classe == "Muito abaixo da PB"), "abaixo"), "fora do limite de 99,8% do funil")
           else if (eh_servico()) caixa("Municípios muito abaixo da PB", paste(sum(r$classe == "Muito abaixo da PB"), "de", nrow(r)), "fora do limite de 99,8% do funil")
